@@ -447,9 +447,33 @@ float dbfsToNorm(float db)
 
 float vuToNorm(float vu)
 {
+    // Piecewise perceptual VU scale ported from tape-gui IN13_DB_POINTS,
+    // keeping 0 VU anchored at 0.685 and +3 VU at 1.0.
+    static constexpr std::array<std::pair<float, float>, 11> kVuCurve {{
+        { -20.0f, 0.000f },
+        { -15.0f, 0.092f },
+        { -10.0f, 0.176f },
+        {  -7.0f, 0.270f },
+        {  -5.0f, 0.369f },
+        {  -3.0f, 0.473f },
+        {  -1.0f, 0.597f },
+        {   0.0f, 0.685f },
+        {   1.0f, 0.816f },
+        {   2.0f, 0.917f },
+        {   3.0f, 1.000f }
+    }};
     vu = std::clamp(vu, -20.0f, 3.0f);
-    return vu <= 0.0f ? ((vu + 20.0f) / 20.0f) * 0.685f
-                      : 0.685f + (vu / 3.0f) * 0.315f;
+    for (std::size_t i = 0; i + 1 < kVuCurve.size(); ++i)
+    {
+        const auto [db0, n0] = kVuCurve[i];
+        const auto [db1, n1] = kVuCurve[i + 1];
+        if (vu <= db1)
+        {
+            const float t = (vu - db0) / (db1 - db0);
+            return n0 + t * (n1 - n0);
+        }
+    }
+    return 1.0f;
 }
 
 float thdToNorm(float percent)
@@ -2063,13 +2087,14 @@ void TapeDbAudioProcessorEditor::updateMeters(float dt)
     heldOutPeakL_ = std::max(rawOutL, heldOutPeakL_ - holdDecay);
     heldOutPeakR_ = std::max(rawOutR, heldOutPeakR_ - holdDecay);
 
-    // DSP computes ANSI C16.5 2nd-order VU ballistics; apply fast 60 Hz frame interpolation
-    // (tau = 12.5 ms) so VU animates smoothly even at large DAW buffer sizes (1024-2048 samples).
-    const float vuAlpha = 1.0f - std::exp(-80.0f * dt);
-    displayedInVuL_ += (std::clamp(processorRef.getInVuLevelL(), -20.0f, 3.0f) - displayedInVuL_) * vuAlpha;
-    displayedInVuR_ += (std::clamp(processorRef.getInVuLevelR(), -20.0f, 3.0f) - displayedInVuR_) * vuAlpha;
-    displayedOutVuL_ += (std::clamp(processorRef.getOutVuLevelL(), -20.0f, 3.0f) - displayedOutVuL_) * vuAlpha;
-    displayedOutVuR_ += (std::clamp(processorRef.getOutVuLevelR(), -20.0f, 3.0f) - displayedOutVuR_) * vuAlpha;
+    // Ported tape-gui IN-13 ballistics: fast attack (40.0/s, ~25 ms) + smooth release (5.0/s, ~200 ms)
+    // evaluated at 60 Hz for fluid transient response and continuous decay.
+    const float vuAttack = 1.0f - std::exp(-40.0f * dt);
+    const float vuRelease = 1.0f - std::exp(-5.0f * dt);
+    displayedInVuL_ = smoothPeak(displayedInVuL_, std::clamp(processorRef.getInVuLevelL(), -20.0f, 3.0f), vuAttack, vuRelease);
+    displayedInVuR_ = smoothPeak(displayedInVuR_, std::clamp(processorRef.getInVuLevelR(), -20.0f, 3.0f), vuAttack, vuRelease);
+    displayedOutVuL_ = smoothPeak(displayedOutVuL_, std::clamp(processorRef.getOutVuLevelL(), -20.0f, 3.0f), vuAttack, vuRelease);
+    displayedOutVuR_ = smoothPeak(displayedOutVuR_, std::clamp(processorRef.getOutVuLevelR(), -20.0f, 3.0f), vuAttack, vuRelease);
 
     const bool bypassed = bypassButton_->getToggleState();
     const float rawThd = processorRef.getThdPercent();

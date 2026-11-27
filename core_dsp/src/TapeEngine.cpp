@@ -802,28 +802,20 @@ void TapeEngine::process(float* const* channelData, int numChannels, int numSamp
     smoothedOutRmsL_ = (1.0f - alphaRms) * outRmsBlockL + alphaRms * smoothedOutRmsL_;
     smoothedOutRmsR_ = (1.0f - alphaRms) * outRmsBlockR + alphaRms * smoothedOutRmsR_;
 
-    // ANSI C16.5 / IEC 60268-17 VU standard 2nd-order ballistic integrator:
-    // zeta = 0.813, wn = 13.5 rad/s -> 99% rise in ~302 ms with ~1.16% overshoot.
+    // Fast-attack / smooth-release RMS envelope for responsive VU telemetry
+    // (paired with 60 Hz asymmetric UI ballistics ported from tape-gui).
     const float blockDt = static_cast<float>(n) / static_cast<float>(sampleRate_ > 0.0 ? sampleRate_ : 48000.0);
-    const int subSteps = std::max(1, static_cast<int>(std::ceil(blockDt / 0.001f)));
-    const float subDt = blockDt / static_cast<float>(subSteps);
-    constexpr float kVuWn = 14.1f;
-    constexpr float kVuZeta = 0.813f;
-    constexpr float kVuWn2 = kVuWn * kVuWn;
-    constexpr float kVuDamp = 2.0f * kVuZeta * kVuWn;
-    const auto stepVuBallistic = [subSteps, subDt](float& y, float& v, float target) noexcept
+    const float vuAtk = 1.0f - std::exp(-40.0f * blockDt);
+    const float vuRel = 1.0f - std::exp(-12.0f * blockDt);
+    const auto stepVuEnvelope = [vuAtk, vuRel](float& current, float target) noexcept
     {
-        for (int s = 0; s < subSteps; ++s)
-        {
-            const float a = kVuWn2 * (target - y) - kVuDamp * v;
-            v += a * subDt;
-            y = std::max(0.0f, y + v * subDt);
-        }
+        const float alpha = (target > current) ? vuAtk : vuRel;
+        current += (target - current) * alpha;
     };
-    stepVuBallistic(smoothedInVuL_, vuVelInL_, postGainInRmsBlockL);
-    stepVuBallistic(smoothedInVuR_, vuVelInR_, postGainInRmsBlockR);
-    stepVuBallistic(smoothedOutVuL_, vuVelOutL_, outRmsBlockL);
-    stepVuBallistic(smoothedOutVuR_, vuVelOutR_, outRmsBlockR);
+    stepVuEnvelope(smoothedInVuL_, postGainInRmsBlockL);
+    stepVuEnvelope(smoothedInVuR_, postGainInRmsBlockR);
+    stepVuEnvelope(smoothedOutVuL_, outRmsBlockL);
+    stepVuEnvelope(smoothedOutVuR_, outRmsBlockR);
 
     telemetry_.inPeakL = amplitudeToDbfs(rawInPeakL);
     telemetry_.inPeakR = isStereo ? amplitudeToDbfs(rawInPeakR) : kMinTelemetryDb;
