@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 467.2 25.2" width="467.2" height="25.2" fill="none" stroke="currentColor" stroke-width="2.33" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="4">
+  <g transform="translate(4.00, 4.00) scale(0.8600)">
+    <path d="M 0 0 L 24.5 0 A 4.5 4.5 0 0 1 29 4.5 L 29 15.5 A 4.5 4.5 0 0 1 24.5 20 L 0 20"/>
+    <line x1="2" y1="10" x2="29" y2="10"/>
+  </g>
+  <g transform="translate(36.25, 4.00) scale(0.8600)">
+    <polyline stroke-linejoin="round" points="0,20 13.5,0 15.5,0 29,20"/>
+  </g>
+  <g transform="translate(68.50, 4.00) scale(0.8600)">
+    <polyline points="27,0 0,0 0,20 27,20"/>
+    <line x1="0" y1="10" x2="24" y2="10"/>
+  </g>
+  <g transform="translate(99.03, 4.00) scale(0.8600)">
+    <line x1="0" y1="0" x2="0" y2="20"/>
+    <line x1="0" y1="10" x2="10.5" y2="10"/>
+    <polyline stroke-linejoin="round" points="28,0 10.5,10 28,20"/>
+  </g>
+  <g transform="translate(130.42, 4.00) scale(0.8600)">
+    <line x1="0" y1="0" x2="29" y2="0"/>
+    <line x1="14.5" y1="0" x2="14.5" y2="20"/>
+  </g>
+  <g transform="translate(162.67, 4.00) scale(0.8600)">
+    <path d="M 0 20 L 0 0 L 23.8 0 A 5.2 5.2 0 0 1 29 5.2 A 5.2 5.2 0 0 1 23.8 10.4 L 0 10.4"/>
+  </g>
+  <g transform="translate(194.92, 4.00) scale(0.8600)">
+    <rect x="0" y="0" width="29" height="20" rx="4.5" ry="4.5"/>
+  </g>
+  <g transform="translate(227.17, 4.00) scale(0.8600)">
+    <line x1="0" y1="0" x2="0" y2="20"/>
+    <line x1="29" y1="0" x2="29" y2="20"/>
+    <line x1="0" y1="10" x2="29" y2="10"/>
+  </g>
+  <g transform="translate(259.42, 4.00) scale(0.8600)">
+    <polyline stroke-linejoin="round" points="0,0 0,20 29,0 29,20"/>
+  </g>
+  <g transform="translate(291.67, 4.00) scale(0.8600)">
+    <line x1="0" y1="0" x2="0" y2="20"/>
+    <line x1="0" y1="10" x2="10.5" y2="10"/>
+    <polyline stroke-linejoin="round" points="28,0 10.5,10 28,20"/>
+  </g>
+  <g transform="translate(323.06, 4.00) scale(0.8600)">
+    <polyline stroke-linejoin="round" points="0,20 13.5,0 15.5,0 29,20"/>
+    <line x1="4.8" y1="13.5" x2="24.2" y2="13.5"/>
+  </g>
+  <g transform="translate(353.12, 4.00) scale(0.8600)">
+    <line x1="0" y1="10" x2="18" y2="10"/>
+  </g>
+  <g transform="translate(373.71, 4.00) scale(0.8600)">
+    <rect x="0" y="0" width="29" height="20" rx="4.5" ry="4.5"/>
+  </g>
+  <g transform="translate(405.96, 4.00) scale(0.8600)">
+    <rect x="0" y="0" width="29" height="20" rx="4.5" ry="4.5"/>
+  </g>
+  <g transform="translate(438.21, 4.00) scale(0.8600)">
+    <path d="M 0 0 L 0 7.2 A 3.8 3.8 0 0 0 3.8 11 L 29 11"/>
+    <line x1="29" y1="0" x2="29" y2="20"/>
+  </g>
+</svg>

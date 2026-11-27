@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none" stroke="#1c1e21" stroke-width="2.1" stroke-linejoin="round">
+  <defs><clipPath id="stop-clip"><circle cx="14" cy="14" r="10.5" /></clipPath></defs>
+  <polygon clip-path="url(#stop-clip)" points="5.5,9.1 22.5,9.1 14,23.8" />
+  <circle cx="14" cy="14" r="10.5" />
+</svg>

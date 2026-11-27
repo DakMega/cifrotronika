@@ -1,0 +1,102 @@
+# ==============================================================================
+# TapeDB VST3 Digital Twin Plugin - .gitignore
+# Modern C++20 / CMake / JUCE 9.0.4 Audio Plugin Repository
+# ==============================================================================
+
+# --- Build Artifacts & CMake ---
+build/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CMakeUserPresets.json
+CTestTestfile.cmake
+Makefile
+compile_commands.json
+*.ninja
+.ninja_*
+
+# --- Object Files & Static/Dynamic Libraries ---
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.d
+*.pch
+*.gch
+
+# --- Binary Plugin Artifacts & Packages ---
+*.vst3/
+*.vst3
+*.component/
+*.component
+*.clap/
+*.clap
+*.aaxplugin/
+*.aaxplugin
+*.app/
+*.app
+*.dSYM/
+
+# --- JUCE Specific & Generated Files ---
+JuceLibraryCode/
+*.jucer.bak
+
+# --- IDEs & Developer Tooling ---
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.vs/
+*.sln
+*.vcxproj*
+
+# Xcode
+xcuserdata/
+*.xcworkspace/
+!*.xcodeproj/project.pbxproj
+*.xccheckout
+*.xcscmblueprint
+*.xcscheme
+contents.xcworkspacedata
+*.mode1v3
+*.pbxuser
+*.perspectivev3
+
+# --- macOS System & OS Artifacts ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# --- Python & Test Suite Artifacts ---
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+
+# --- Logs, Temporary Files & Core Dumps ---
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+core
+*.stackdump
+*.crash
+
+# --- Agent Metadata ---
+.agents/
+curation_studio/cache/
+dist/

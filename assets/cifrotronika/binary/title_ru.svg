@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330.3" height="16.2" viewBox="0 0 541.5 26.5" fill="none" stroke="#1c1e21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2,2 L2,18 L27.5,18 M24.2,2 L24.2,18 M27.5,18 L27.5,22.2" transform="translate(2.0, 3.5)" />
+  <path d="M2,2 L2,18 L27,2 L27,18" transform="translate(36.5, 3.5)" />
+  <path d="M14.5,1 L14.5,19 M7,4.2 L22,4.2 Q27,4.2 27,9.2 L27,10.8 Q27,15.8 22,15.8 L7,15.8 Q2,15.8 2,10.8 L2,9.2 Q2,4.2 7,4.2 Z" transform="translate(71.0, 3.5)" />
+  <path d="M2,18 L2,2 L21.5,2 Q27,2 27,6.5 Q27,11 21.5,11 L2,11" transform="translate(105.5, 3.5)" />
+  <path d="M7,2 L22,2 Q27,2 27,7 L27,13 Q27,18 22,18 L7,18 Q2,18 2,13 L2,7 Q2,2 7,2 Z" transform="translate(140.0, 3.5)" />
+  <path d="M2,2 L27,2 M14.5,2 L14.5,18" transform="translate(174.5, 3.5)" />
+  <path d="M2,18 L2,2 L21.5,2 Q27,2 27,6.5 Q27,11 21.5,11 L2,11" transform="translate(209.0, 3.5)" />
+  <path d="M7,2 L22,2 Q27,2 27,7 L27,13 Q27,18 22,18 L7,18 Q2,18 2,13 L2,7 Q2,2 7,2 Z" transform="translate(243.5, 3.5)" />
+  <path d="M2,2 L2,18 M27,2 L27,18 M2,10 L27,10" transform="translate(278.0, 3.5)" />
+  <path d="M2,2 L2,18 L27,2 L27,18" transform="translate(312.5, 3.5)" />
+  <path d="M2,2 L2,18 M2,10 L11,10 L27,2 M11,10 L27,18" transform="translate(347.0, 3.5)" />
+  <path d="M2,18 L14.5,2 L27,18 M6.5,12.5 L22.5,12.5" transform="translate(381.5, 3.5)" />
+  <path d="M3,10 L17,10" transform="translate(416.0, 3.5)" />
+  <path d="M7,2 L22,2 Q27,2 27,7 L27,13 Q27,18 22,18 L7,18 Q2,18 2,13 L2,7 Q2,2 7,2 Z" transform="translate(441.5, 3.5)" />
+  <path d="M7,2 L22,2 Q27,2 27,7 L27,13 Q27,18 22,18 L7,18 Q2,18 2,13 L2,7 Q2,2 7,2 Z" transform="translate(476.0, 3.5)" />
+  <path d="M2,2 L2,8.5 Q2,11.5 5.5,11.5 L27,11.5 M27,2 L27,18" transform="translate(510.5, 3.5)" />
+</svg>

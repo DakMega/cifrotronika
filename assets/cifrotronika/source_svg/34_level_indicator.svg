@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304.0 44.0" width="304.0" height="44.0">
+  <rect id="bg" x="0" y="0" width="304.0" height="44.0" fill="#0b0e0a" stroke="none"/>
+  <g id="green-scale" stroke="#358c38" stroke-width="1.25" stroke-linecap="butt">
+    <line x1="2.0" y1="17.50" x2="205.5" y2="17.50"/>
+    <line x1="2.0" y1="26.50" x2="205.5" y2="26.50"/>
+    <line x1="2.0" y1="22.00" x2="11.2" y2="22.00"/>
+    <line x1="20.8" y1="22.00" x2="77.5" y2="22.00"/>
+    <line x1="94.5" y1="22.00" x2="181.0" y2="22.00"/>
+    <line x1="24.50" y1="17.50" x2="24.50" y2="14.70"/>
+    <line x1="24.50" y1="26.50" x2="24.50" y2="29.30"/>
+    <line x1="41.50" y1="17.50" x2="41.50" y2="14.70"/>
+    <line x1="41.50" y1="26.50" x2="41.50" y2="29.30"/>
+    <line x1="71.50" y1="17.50" x2="71.50" y2="14.70"/>
+    <line x1="71.50" y1="26.50" x2="71.50" y2="29.30"/>
+    <line x1="102.50" y1="17.50" x2="102.50" y2="14.70"/>
+    <line x1="102.50" y1="26.50" x2="102.50" y2="29.30"/>
+    <line x1="140.00" y1="17.50" x2="140.00" y2="14.70"/>
+    <line x1="140.00" y1="26.50" x2="140.00" y2="29.30"/>
+    <line x1="181.00" y1="17.50" x2="181.00" y2="14.70"/>
+    <line x1="181.00" y1="26.50" x2="181.00" y2="29.30"/>
+    <line x1="204.90" y1="17.50" x2="204.90" y2="14.70"/>
+    <line x1="204.90" y1="26.50" x2="204.90" y2="29.30"/>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(8.28, 6.30) scale(0.5800)">
+      <line x1="0.2" y1="5.0" x2="4.0" y2="5.0"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(8.28, 31.90) scale(0.5800)">
+      <line x1="0.2" y1="5.0" x2="4.0" y2="5.0"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(21.54, 6.30) scale(0.5800)">
+      <polyline stroke-linejoin="round" points="0.2,2.6 2.6,0.3 2.6,9.7"/>
+    </g>
+    <g transform="translate(24.44, 6.30) scale(0.5800)">
+      <path d="M 4.6 0.3 L 0.8 0.3 L 0.6 4.5 C 1.2 3.8 2.0 3.6 2.9 3.6 A 2.2 3.0 0 0 1 4.9 6.7 A 2.3 3.0 0 0 1 0.4 7.8"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(21.54, 31.90) scale(0.5800)">
+      <polyline stroke-linejoin="round" points="0.2,2.6 2.6,0.3 2.6,9.7"/>
+    </g>
+    <g transform="translate(24.44, 31.90) scale(0.5800)">
+      <path d="M 4.6 0.3 L 0.8 0.3 L 0.6 4.5 C 1.2 3.8 2.0 3.6 2.9 3.6 A 2.2 3.0 0 0 1 4.9 6.7 A 2.3 3.0 0 0 1 0.4 7.8"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(38.54, 6.30) scale(0.5800)">
+      <polyline stroke-linejoin="round" points="0.2,2.6 2.6,0.3 2.6,9.7"/>
+    </g>
+    <g transform="translate(41.44, 6.30) scale(0.5800)">
+      <rect x="0.3" y="0.3" width="4.6" height="9.4" rx="2.3" ry="2.3"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(38.54, 31.90) scale(0.5800)">
+      <polyline stroke-linejoin="round" points="0.2,2.6 2.6,0.3 2.6,9.7"/>
+    </g>
+    <g transform="translate(41.44, 31.90) scale(0.5800)">
+      <rect x="0.3" y="0.3" width="4.6" height="9.4" rx="2.3" ry="2.3"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(70.05, 6.30) scale(0.5800)">
+      <polyline stroke-linejoin="round" points="0.2,0.3 4.8,0.3 1.4,9.7"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(70.05, 31.90) scale(0.5800)">
+      <polyline stroke-linejoin="round" points="0.2,0.3 4.8,0.3 1.4,9.7"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(100.99, 6.30) scale(0.5800)">
+      <path d="M 4.6 0.3 L 0.8 0.3 L 0.6 4.5 C 1.2 3.8 2.0 3.6 2.9 3.6 A 2.2 3.0 0 0 1 4.9 6.7 A 2.3 3.0 0 0 1 0.4 7.8"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(100.99, 31.90) scale(0.5800)">
+      <path d="M 4.6 0.3 L 0.8 0.3 L 0.6 4.5 C 1.2 3.8 2.0 3.6 2.9 3.6 A 2.2 3.0 0 0 1 4.9 6.7 A 2.3 3.0 0 0 1 0.4 7.8"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(138.49, 6.30) scale(0.5800)">
+      <path d="M 0.5 2.4 A 2.1 2.1 0 0 1 4.7 2.4 A 2.1 2.2 0 0 1 2.6 4.7 L 1.8 4.7"/>
+      <path d="M 2.6 4.7 A 2.3 2.5 0 0 1 4.9 7.2 A 2.3 2.5 0 0 1 0.4 7.4"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(138.49, 31.90) scale(0.5800)">
+      <path d="M 0.5 2.4 A 2.1 2.1 0 0 1 4.7 2.4 A 2.1 2.2 0 0 1 2.6 4.7 L 1.8 4.7"/>
+      <path d="M 2.6 4.7 A 2.3 2.5 0 0 1 4.9 7.2 A 2.3 2.5 0 0 1 0.4 7.4"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(180.01, 6.30) scale(0.5800)">
+      <polyline stroke-linejoin="round" points="0.2,2.6 2.6,0.3 2.6,9.7"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(180.01, 31.90) scale(0.5800)">
+      <polyline stroke-linejoin="round" points="0.2,2.6 2.6,0.3 2.6,9.7"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(203.39, 6.30) scale(0.5800)">
+      <rect x="0.3" y="0.3" width="4.6" height="9.4" rx="2.3" ry="2.3"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(203.39, 31.90) scale(0.5800)">
+      <rect x="0.3" y="0.3" width="4.6" height="9.4" rx="2.3" ry="2.3"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(14.49, 19.10) scale(0.5800)">
+      <rect x="0.3" y="0.3" width="4.6" height="9.4" rx="2.3" ry="2.3"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(82.52, 19.10) scale(0.5800)">
+      <path d="M 4.6 0.3 L 0.8 0.3 L 0.6 4.5 C 1.2 3.8 2.0 3.6 2.9 3.6 A 2.2 3.0 0 0 1 4.9 6.7 A 2.3 3.0 0 0 1 0.4 7.8"/>
+    </g>
+    <g transform="translate(86.46, 19.10) scale(0.5800)">
+      <rect x="0.3" y="0.3" width="4.6" height="9.4" rx="2.3" ry="2.3"/>
+    </g>
+  </g>
+  <g stroke="#358c38" stroke-width="1.47" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(186.98, 19.10) scale(0.5800)">
+      <polyline stroke-linejoin="round" points="0.2,2.6 2.6,0.3 2.6,9.7"/>
+    </g>
+    <g transform="translate(189.70, 19.10) scale(0.5800)">
+      <rect x="0.3" y="0.3" width="4.6" height="9.4" rx="2.3" ry="2.3"/>
+    </g>
+    <g transform="translate(193.47, 19.10) scale(0.5800)">
+      <rect x="0.3" y="0.3" width="4.6" height="9.4" rx="2.3" ry="2.3"/>
+    </g>
+    <g transform="translate(197.25, 19.10) scale(0.5800)">
+      <circle cx="1.6" cy="2.0" r="1.2"/>
+      <circle cx="5.6" cy="8.0" r="1.2"/>
+      <line x1="5.8" y1="0.6" x2="1.4" y2="9.4"/>
+    </g>
+  </g>
+  <g id="red-scale" stroke="#d92118" stroke-width="1.6" stroke-linecap="butt">
+    <line x1="215.5" y1="17.50" x2="302.0" y2="17.50"/>
+    <line x1="215.5" y1="22.00" x2="302.0" y2="22.00"/>
+    <line x1="215.5" y1="26.50" x2="302.0" y2="26.50"/>
+    <line x1="239.50" y1="17.50" x2="239.50" y2="14.70"/>
+    <line x1="239.50" y1="26.50" x2="239.50" y2="29.30"/>
+    <line x1="273.50" y1="17.50" x2="273.50" y2="14.70"/>
+    <line x1="273.50" y1="26.50" x2="273.50" y2="29.30"/>
+  </g>
+  <g stroke="#d92118" stroke-width="1.64" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(238.51, 6.30) scale(0.5800)">
+      <polyline stroke-linejoin="round" points="0.2,2.6 2.6,0.3 2.6,9.7"/>
+    </g>
+  </g>
+  <g stroke="#d92118" stroke-width="1.64" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(238.51, 31.90) scale(0.5800)">
+      <polyline stroke-linejoin="round" points="0.2,2.6 2.6,0.3 2.6,9.7"/>
+    </g>
+  </g>
+  <g stroke="#d92118" stroke-width="1.64" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(271.99, 6.30) scale(0.5800)">
+      <path d="M 0.4 2.8 A 2.2 2.4 0 0 1 4.8 2.8 C 4.8 5.2 0.4 7.6 0.4 9.7 L 5.0 9.7"/>
+    </g>
+  </g>
+  <g stroke="#d92118" stroke-width="1.64" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(271.99, 31.90) scale(0.5800)">
+      <path d="M 0.4 2.8 A 2.2 2.4 0 0 1 4.8 2.8 C 4.8 5.2 0.4 7.6 0.4 9.7 L 5.0 9.7"/>
+    </g>
+  </g>
+  <g stroke="#d92118" stroke-width="1.64" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(292.11, 6.30) scale(0.5800)">
+      <line x1="0.2" y1="5.0" x2="4.6" y2="5.0"/>
+      <line x1="2.4" y1="2.8" x2="2.4" y2="7.2"/>
+    </g>
+  </g>
+  <g stroke="#d92118" stroke-width="1.64" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(292.11, 31.90) scale(0.5800)">
+      <line x1="0.2" y1="5.0" x2="4.6" y2="5.0"/>
+      <line x1="2.4" y1="2.8" x2="2.4" y2="7.2"/>
+    </g>
+  </g>
+</svg>

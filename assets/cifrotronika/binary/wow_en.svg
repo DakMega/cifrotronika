@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="143.1" height="9.0" viewBox="0 0 421.0 26.5" fill="none" stroke="#1c1e21" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2,2 L8,18 L14.5,6.5 L21,18 L27,2" transform="translate(2.0, 3.5)" />
+  <path d="M7,2 L22,2 Q27,2 27,7 L27,13 Q27,18 22,18 L7,18 Q2,18 2,13 L2,7 Q2,2 7,2 Z" transform="translate(36.5, 3.5)" />
+  <path d="M2,2 L8,18 L14.5,6.5 L21,18 L27,2" transform="translate(71.0, 3.5)" />
+  <path d="M22,18 L5.5,6.5 Q3,4.8 5.5,2.5 Q8,1 13,1 Q18.5,1 18.5,4.2 Q18.5,7.2 14,8.8 L5,12.5 Q2,14 4.5,16.8 Q7,18.2 13,18.2 L24,11.8" transform="translate(127.0, 3.5)" />
+  <path d="M27,2 L2,2 L2,18 M2,10 L22,10" transform="translate(183.0, 3.5)" />
+  <path d="M2,2 L2,18 L27,18" transform="translate(217.5, 3.5)" />
+  <path d="M2,2 L2,13 Q2,18 7,18 L22,18 Q27,18 27,13 L27,2" transform="translate(252.0, 3.5)" />
+  <path d="M2,2 L27,2 M14.5,2 L14.5,18" transform="translate(286.5, 3.5)" />
+  <path d="M2,2 L27,2 M14.5,2 L14.5,18" transform="translate(321.0, 3.5)" />
+  <path d="M27,2 L2,2 L2,18 L27,18 M2,10 L23,10" transform="translate(355.5, 3.5)" />
+  <path d="M2,18 L2,2 L21.5,2 Q27,2 27,6.5 Q27,11 21.5,11 L2,11 M16,11 L27,18" transform="translate(390.0, 3.5)" />
+</svg>

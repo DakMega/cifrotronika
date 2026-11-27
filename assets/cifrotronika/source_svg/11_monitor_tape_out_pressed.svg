@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34.0 45.0" width="34.0" height="45.0" fill="none" stroke="currentColor" stroke-width="1.60" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="4">
+  <path fill="currentColor" stroke="none" d="M 7.79 9.60 L 22.61 9.60 L 22.61 7.70 L 19.00 7.70 L 19.00 4.47 L 11.40 4.47 L 11.40 7.70 L 7.79 7.70 Z"/>
+  <circle cx="9.20" cy="18.40" r="4.20"/>
+  <circle cx="21.20" cy="18.40" r="4.20"/>
+  <line x1="9.20" y1="22.60" x2="21.20" y2="22.60"/>
+  <line x1="15.20" y1="22.60" x2="15.20" y2="38.80"/>
+  <polyline stroke-linejoin="round" points="12.40,35.40 15.20,39.00 18.00,35.40"/>
+  <line x1="15.20" y1="31.60" x2="26.40" y2="31.60"/>
+  <polyline stroke-linejoin="round" points="23.20,28.80 26.80,31.60 23.20,34.40"/>
+</svg>

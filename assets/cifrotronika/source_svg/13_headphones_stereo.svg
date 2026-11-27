@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29.0 35.6" width="29.0" height="35.6" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="4">
+  <path d="M 6.70 21.20 A 10.2 10.2 0 1 1 22.30 21.20"/>
+  <circle cx="11.60" cy="14.20" r="4.5"/>
+  <circle cx="17.40" cy="14.20" r="4.5"/>
+  <polygon stroke-linejoin="round" points="7.30,24.60 10.00,24.00 11.40,30.80 8.70,31.40"/>
+  <line x1="10.00" y1="24.00" x2="9.50" y2="21.80"/>
+  <polygon stroke-linejoin="round" points="21.70,24.60 19.00,24.00 17.60,30.80 20.30,31.40"/>
+  <line x1="19.00" y1="24.00" x2="19.50" y2="21.80"/>
+</svg>
