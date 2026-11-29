@@ -1391,6 +1391,14 @@ TapeDbAudioProcessorEditor::TapeDbAudioProcessorEditor(TapeDbAudioProcessor& own
     : juce::AudioProcessorEditor(&ownerProcessor), processorRef(ownerProcessor)
 {
     setResizable(true, false);
+    if (auto* constrainer = getConstrainer())
+    {
+        constrainer->setFixedAspectRatio(static_cast<double>(logicalWidth) / static_cast<double>(closedHeight));
+        setResizeLimits(480,
+                        juce::roundToInt(480.0 * static_cast<double>(closedHeight) / static_cast<double>(logicalWidth)),
+                        1920,
+                        juce::roundToInt(1920.0 * static_cast<double>(closedHeight) / static_cast<double>(logicalWidth)));
+    }
     setSize(logicalWidth, closedHeight);
     (void)cachedAssets(); // Decode embedded vectors and raster assets before the first paint.
 
@@ -1703,6 +1711,14 @@ void TapeDbAudioProcessorEditor::setDrawerOpen(bool shouldOpen)
     drawerOpen_ = shouldOpen;
     logicalHeight_ = drawerOpen_ ? openHeight : closedHeight;
     gearButton_->setActive(drawerOpen_);
+    if (auto* constrainer = getConstrainer())
+    {
+        constrainer->setFixedAspectRatio(static_cast<double>(logicalWidth) / static_cast<double>(logicalHeight_));
+        setResizeLimits(480,
+                        juce::roundToInt(480.0 * static_cast<double>(logicalHeight_) / static_cast<double>(logicalWidth)),
+                        1920,
+                        juce::roundToInt(1920.0 * static_cast<double>(logicalHeight_) / static_cast<double>(logicalWidth)));
+    }
     chassis_->setBounds(0, 0, logicalWidth, logicalHeight_);
     layoutControls();
     setSize(juce::roundToInt(static_cast<float>(logicalWidth) * uiScale_),
