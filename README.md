@@ -14,9 +14,9 @@
 
 <br />
 
-[![English Documentation](https://img.shields.io/badge/🇬🇧_Documentation-English-1f6feb?style=for-the-badge)](#en-doc)
+[![English Documentation](https://img.shields.io/badge/🇬🇧_DOCUMENTATION-ENGLISH-1f6feb?style=for-the-badge)](#en-doc)
 &nbsp;
-[![Русская документация](https://img.shields.io/badge/🇷🇺_Документация-Русский-2ea44f?style=for-the-badge)](#ru-doc)
+[![Русская документация](https://img.shields.io/badge/🇷🇺_ДОКУМЕНТАЦИЯ-РУССКИЙ-2ea44f?style=for-the-badge)](#ru-doc)
 
 </div>
 
@@ -24,9 +24,7 @@
 
 <a id="en-doc"></a>
 
-## 🇬🇧 English Documentation
-
-> **Language:** **English** | [Перейти к русской документации →](#-русская-документация)
+## Documentation
 
 ### Navigation
 - [Overview & Distribution Model](#en-overview)
@@ -49,7 +47,7 @@
 > - The **cifrotronika** plugin source code and compiled binaries are **100% free** under **GNU GPLv3** (combined binaries built with open-source JUCE 9 are governed by **AGPLv3** — see [`LICENSES.md`](LICENSES.md)).  
 > - **Tape Profile Databases (`.tpdb`)** are distributed **separately** (both free demo packs and paid commercial machine/tape libraries via **[@cifrotronika_bot](https://t.me/cifrotronika_bot)** and future official channels) under [`EULA.md`](EULA.md).
 
-[⬆️ Top](#top) · [🇷🇺 Русский](#ru-doc)
+[⬆️ Top](#top)
 
 ---
 
@@ -79,7 +77,7 @@
 - **Offline Drag-and-Drop Profile Loading:** Drop `.tpdb` or `.cifrolic` files directly onto the plugin window, or place them in your `TapeProfiles` folder.
 - **100% Offline Privacy:** Zero network calls (`JUCE_USE_CURL=0`, `JUCE_WEB_BROWSER=0`). Protected `.tpdb` profiles are verified locally in RAM using **Monocypher 4.0.2** (`X25519`, `Ed25519`, `BLAKE2b-256`, `ChaCha20-Poly1305`).
 
-[⬆️ Top](#top) · [🇷🇺 Русский](#ru-doc)
+[⬆️ Top](#top)
 
 ---
 
@@ -105,7 +103,7 @@
 
 > **Legal Note:** `.tpdb` database files are independent data works, not part of this GPLv3 repository, and are governed by [`EULA.md`](EULA.md). See [`DISCLAIMER.md`](DISCLAIMER.md) for hardware/tape trademark non-affiliation notices.
 
-[⬆️ Top](#top) · [🇷🇺 Русский](#ru-doc)
+[⬆️ Top](#top)
 
 ---
 
@@ -123,7 +121,7 @@ Automated multi-platform builds and installers are generated via [GitHub Actions
 | **Linux** | `x64` (`amd64`) | `.deb` package + `.tar.gz` |
 | **Linux** | `ARM64` (`aarch64`) | `.deb` package + `.tar.gz` |
 
-[⬆️ Top](#top) · [🇷🇺 Русский](#ru-doc)
+[⬆️ Top](#top)
 
 ---
 
@@ -178,7 +176,7 @@ cmake --build build -j "$(nproc)"
 | `tapedb_tests` | CTest Suite | Core DSP & twin validation tests (requires local `.tapedb` fixtures) |
 | `tapedb_stress_tests` | CTest Suite | Adversarial stress tests (requires local `.tapedb` fixtures) |
 
-[⬆️ Top](#top) · [🇷🇺 Русский](#ru-doc)
+[⬆️ Top](#top)
 
 ---
 
@@ -206,7 +204,7 @@ cifrotronika/
 └── SECURITY.md             # Private vulnerability reporting policy
 ```
 
-[⬆️ Top](#top) · [🇷🇺 Русский](#ru-doc)
+[⬆️ Top](#top)
 
 ---
 
@@ -227,9 +225,7 @@ cifrotronika/
 
 <a id="ru-doc"></a>
 
-## 🇷🇺 Русская документация
-
-> **Язык:** **Русский** | [Switch to English Documentation →](#-english-documentation)
+## Документация
 
 ### Навигация
 - [Обзор и модель распространения](#ru-overview)
@@ -252,7 +248,7 @@ cifrotronika/
 > - Исходный код и скомпилированные бинарники плагина **cifrotronika** распространяются **полностью бесплатно** под лицензией **GNU GPLv3** (при сборке с открытым JUCE 9 итоговый бинарник подчиняется условиям **AGPLv3** — см. [`LICENSES.md`](LICENSES.md)).  
 > - **Базы профилей плёнки (`.tpdb`)** поставляются **отдельно** (бесплатные демо-паки и платные коммерческие библиотеки через **[@cifrotronika_bot](https://t.me/cifrotronika_bot)** и будущие официальные каналы) на условиях [`EULA.md`](EULA.md).
 
-[⬆️ Наверх](#top) · [🇬🇧 English](#en-doc)
+[⬆️ Наверх](#top)
 
 ---
 
@@ -282,7 +278,7 @@ cifrotronika/
 - **Drag & Drop загрузка профилей:** перетащите `.tpdb` или `.cifrolic` прямо в окно плагина либо поместите их в папку `TapeProfiles`.
 - **100% оффлайн-приватность:** никаких сетевых запросов (`JUCE_USE_CURL=0`, `JUCE_WEB_BROWSER=0`). Защищённые `.tpdb` проверяются локально в RAM через **Monocypher 4.0.2** (`X25519`, `Ed25519`, `BLAKE2b-256`, `ChaCha20-Poly1305`).
 
-[⬆️ Наверх](#top) · [🇬🇧 English](#en-doc)
+[⬆️ Наверх](#top)
 
 ---
 
@@ -308,7 +304,7 @@ cifrotronika/
 
 > **Юридическое примечание:** файлы баз данных `.tpdb` являются самостоятельными объектами данных, не входят в состав GPLv3-репозитория и регулируются [`EULA.md`](EULA.md). Информацию об отсутствии аффилированности с производителями оборудования и лент см. в [`DISCLAIMER.md`](DISCLAIMER.md).
 
-[⬆️ Наверх](#top) · [🇬🇧 English](#en-doc)
+[⬆️ Наверх](#top)
 
 ---
 
@@ -326,7 +322,7 @@ cifrotronika/
 | **Linux** | `x64` (`amd64`) | Пакет `.deb` + `.tar.gz` |
 | **Linux** | `ARM64` (`aarch64`) | Пакет `.deb` + `.tar.gz` |
 
-[⬆️ Наверх](#top) · [🇬🇧 English](#en-doc)
+[⬆️ Наверх](#top)
 
 ---
 
@@ -381,7 +377,7 @@ cmake --build build -j "$(nproc)"
 | `tapedb_tests` | CTest | Тесты DSP и валидации двойников (требуют локальных `.tapedb`) |
 | `tapedb_stress_tests` | CTest | Стресс-тесты (требуют локальных `.tapedb`) |
 
-[⬆️ Наверх](#top) · [🇬🇧 English](#en-doc)
+[⬆️ Наверх](#top)
 
 ---
 
@@ -409,7 +405,7 @@ cifrotronika/
 └── SECURITY.md             # Политика приватного сообщения об уязвимостях
 ```
 
-[⬆️ Наверх](#top) · [🇬🇧 English](#en-doc)
+[⬆️ Наверх](#top)
 
 ---
 

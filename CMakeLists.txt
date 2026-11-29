@@ -69,6 +69,12 @@ target_include_directories(tapedb_dsp
 
 target_compile_features(tapedb_dsp PUBLIC cxx_std_20)
 
+target_compile_definitions(tapedb_dsp
+    PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+)
+
 target_compile_options(tapedb_dsp
     PUBLIC
         # Real-time safety flags: -O3 vectorization, no math-errno penalty, keep finite-math off for ADAA isnan/isinf safety

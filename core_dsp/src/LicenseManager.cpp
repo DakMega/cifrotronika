@@ -18,6 +18,9 @@ extern "C" {
 #endif
 
 #if JUCE_WINDOWS
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #endif
 
@@ -350,7 +353,7 @@ bool LicenseManager::checkAndUpdateMonotonicClock(int64_t issuedUtc, std::string
         return false;
     }
 
-    const int64_t newLastSeen = std::max(nowUtc, std::max(lastSeenUtc, issuedUtc));
+    const int64_t newLastSeen = (std::max)(nowUtc, (std::max)(lastSeenUtc, issuedUtc));
     if (newLastSeen > lastSeenUtc || !sealFile.existsAsFile())
     {
         uint8_t nonce[12]{};
