@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 
 echo ========================================================
-echo   TapeDB VST3 - Windows x64 Build Script (CMake + MSVC)
+echo   cifrotronika VST3 - Windows x64 Build Script (CMake + MSVC)
 echo ========================================================
 echo.
 
@@ -15,7 +15,7 @@ if "%JUCE_DIR%"=="" (
         set "JUCE_DIR=%USERPROFILE%\JUCE"
     ) else (
         echo [ERROR] JUCE not found. Please set JUCE_DIR or clone JUCE to C:\JUCE
-        echo git clone --depth 1 -b 8.0.4 https://github.com/juce-framework/JUCE.git C:\JUCE
+        echo git clone --depth 1 https://github.com/juce-framework/JUCE.git C:\JUCE
         pause
         exit /b 1
     )
@@ -36,7 +36,7 @@ if %errorlevel% neq 0 (
     exit /b %errorlevel%
 )
 
-cmake --build . --config Release --target TapeDbVst -j8
+cmake --build . --config Release --target cifrotronika_VST3 cifrotronika_Standalone -j8
 if %errorlevel% neq 0 (
     echo [ERROR] Build failed.
     pause
@@ -46,6 +46,7 @@ if %errorlevel% neq 0 (
 echo.
 echo ========================================================
 echo   BUILD SUCCEEDED!
-echo   Output: build\TapeDbVst_artefacts\Release\VST3\TapeDbVst.vst3
+echo   VST3:       build\cifrotronika_artefacts\Release\VST3\cifrotronika.vst3
+echo   Standalone: build\cifrotronika_artefacts\Release\Standalone\cifrotronika.exe
 echo ========================================================
 pause

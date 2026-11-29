@@ -6,6 +6,7 @@
 #include <complex>
 #include <cstddef>
 #include <cmath>
+#include <memory>
 #include <vector>
 #include <span>
 
@@ -272,7 +273,14 @@ private:
     std::vector<float> regularizedSlopes_{};
 
     // Precomputed FIR kernel tables: 64 levels x kMaxChannels (independent L and R kernels)
-    alignas(16) std::array<std::array<std::array<float, kFirTaps>, kLutLevels>, kMaxChannels> firTables_{};
+    // Heap-allocated to keep sizeof(Saturation3dEngine) well below Windows' 1 MB default stack limit.
+    using FirTablesArray = std::array<std::array<std::array<float, kFirTaps>, kLutLevels>, kMaxChannels>;
+    struct alignas(16) FirTablesStorage
+    {
+        FirTablesArray tables{};
+    };
+    std::unique_ptr<FirTablesStorage> firTablesStorage_{ std::make_unique<FirTablesStorage>() };
+    FirTablesArray& firTables_{ firTablesStorage_->tables };
     alignas(16) std::array<std::array<float, kFirTaps>, kMaxChannels> firOverdriveAsymptotic_{};
 
     // Real-time channel states
