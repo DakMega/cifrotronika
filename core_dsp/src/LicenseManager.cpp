@@ -562,11 +562,11 @@ bool LicenseManager::tryLoadLicenseFromMemory(const juce::MemoryBlock& licBytes,
         return false;
     }
 
-    const int64_t issuedUtc = static_cast<int64_t>(payload.getProperty("issued_utc", 0));
+    const int64_t issuedUtc = static_cast<int64_t>(static_cast<juce::int64>(payload.getProperty("issued_utc", 0)));
     if (!checkAndUpdateMonotonicClock(issuedUtc, outError))
         return false;
 
-    const int64_t expiresUtc = static_cast<int64_t>(payload.getProperty("expires_utc", 0));
+    const int64_t expiresUtc = static_cast<int64_t>(static_cast<juce::int64>(payload.getProperty("expires_utc", 0)));
     if (expiresUtc > 0 && static_cast<int64_t>(std::time(nullptr)) > expiresUtc)
     {
         outError = "License has expired.";
