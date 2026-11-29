@@ -52,33 +52,62 @@ TapeDbAudioProcessor::TapeDbAudioProcessor()
     auto discovered = getDiscoveredPresets();
     if (!discovered.isEmpty())
     {
-        // Try to load Elektronika + TDK by default, then any TDK, or the first available preset
-        int defaultIdx = 0;
-        bool matchedElektronikaTdk = false;
+        auto isPresetUnlocked = [this](const juce::File& f) -> bool {
+            if (!f.hasFileExtension("tpdb"))
+                return true;
+            const auto hdr = tapedb::LicenseManager::inspectTpdbHeader(f);
+            return hdr.valid && (hdr.isFree || licenseManager_.isProfileUnlocked(hdr.profileId));
+        };
+
+        // Try to load unlocked Elektronika + TDK by default, then any unlocked TDK, then any unlocked preset
+        int defaultIdx = -1;
         for (int i = 0; i < discovered.size(); ++i)
         {
+            if (!isPresetUnlocked(discovered[i]))
+                continue;
             const auto name = discovered[i].getFileName();
             const bool isElektronika = name.containsIgnoreCase("Elektronika") || name.contains("Электроника");
             const bool isTdk = name.containsIgnoreCase("TDK");
             if (isElektronika && isTdk)
             {
                 defaultIdx = i;
-                matchedElektronikaTdk = true;
                 break;
             }
         }
-        if (!matchedElektronikaTdk)
+        if (defaultIdx < 0)
         {
             for (int i = 0; i < discovered.size(); ++i)
             {
-                if (discovered[i].getFileName().containsIgnoreCase("TDK"))
+                if (isPresetUnlocked(discovered[i]) && discovered[i].getFileName().containsIgnoreCase("TDK"))
                 {
                     defaultIdx = i;
                     break;
                 }
             }
         }
-        loadPresetFromDirectory(discovered[defaultIdx]);
+        if (defaultIdx < 0)
+        {
+            for (int i = 0; i < discovered.size(); ++i)
+            {
+                if (isPresetUnlocked(discovered[i]))
+                {
+                    defaultIdx = i;
+                    break;
+                }
+            }
+        }
+
+        bool loaded = false;
+        if (defaultIdx >= 0)
+            loaded = loadPresetFromDirectory(discovered[defaultIdx]);
+        if (!loaded)
+        {
+            for (int i = 0; i < discovered.size(); ++i)
+            {
+                if (i != defaultIdx && isPresetUnlocked(discovered[i]) && loadPresetFromDirectory(discovered[i]))
+                    break;
+            }
+        }
     }
 }
 
@@ -772,12 +801,15 @@ bool TapeDbAudioProcessor::loadPresetFromDirectory(const juce::File& dir)
         std::unique_ptr<tapedb::TapeDbPackage> newPackage;
         if (isTpdbFile)
         {
-            std::string licErr;
-            if (!licenseManager_.importEmbeddedLicenseFromTpdb(dir, licErr))
+            const auto hdr = tapedb::LicenseManager::inspectTpdbHeader(dir);
+            if (hdr.valid && !hdr.isFree)
             {
-                const auto hdr = tapedb::LicenseManager::inspectTpdbHeader(dir);
-                if (!hdr.valid || !licenseManager_.isProfileUnlocked(hdr.profileId))
-                    licenseManager_.reloadLicenses();
+                std::string licErr;
+                if (!licenseManager_.importEmbeddedLicenseFromTpdb(dir, licErr))
+                {
+                    if (!licenseManager_.isProfileUnlocked(hdr.profileId))
+                        licenseManager_.reloadLicenses();
+                }
             }
             newPackage = tapedb::TapeDbPackage::loadFromTpdb(dir, licenseManager_);
         }
@@ -867,9 +899,21 @@ juce::Array<juce::File> TapeDbAudioProcessor::getDiscoveredPresets() const
     searchDirs.add(juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
                        .getChildFile("cifrotronika").getChildFile("Presets"));
 
-    // 4. Plugin directory / Presets
-    searchDirs.add(juce::File::getSpecialLocation(juce::File::currentExecutableFile)
-                       .getParentDirectory().getChildFile("Presets"));
+    // 4. Plugin / Application directory (for portable ZIP & bundled resources)
+    {
+        auto exeDir = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        searchDirs.add(exeDir.getChildFile("TapeProfiles"));
+        searchDirs.add(exeDir.getChildFile("Presets"));
+
+        auto modDir = juce::File::getSpecialLocation(juce::File::currentApplicationFile).getParentDirectory();
+        for (int depth = 0; depth < 4 && modDir.exists(); ++depth)
+        {
+            searchDirs.add(modDir.getChildFile("TapeProfiles"));
+            searchDirs.add(modDir.getChildFile("Presets"));
+            searchDirs.add(modDir.getChildFile("Resources").getChildFile("TapeProfiles"));
+            modDir = modDir.getParentDirectory();
+        }
+    }
 
     for (const auto& dir : searchDirs)
     {
@@ -903,19 +947,44 @@ juce::Array<juce::File> TapeDbAudioProcessor::getDiscoveredPresets() const
                 const auto hdr = tapedb::LicenseManager::inspectTpdbHeader(f);
                 if (hdr.valid)
                 {
-                    bool alreadyFound = false;
-                    for (const auto& existing : results)
+                    const bool fUnlocked = hdr.isFree || licenseManager_.isProfileUnlocked(hdr.profileId);
+                    int duplicateIdx = -1;
+                    bool existingUnlocked = true;
+                    for (int i = 0; i < results.size(); ++i)
                     {
-                        if (existing.getFullPathName() == f.getFullPathName() ||
-                            existing.getFileName() == f.getFileName())
+                        const auto& existing = results.getReference(i);
+                        if (existing.getFullPathName() == f.getFullPathName())
                         {
-                            alreadyFound = true;
+                            duplicateIdx = i;
+                            existingUnlocked = fUnlocked;
+                            break;
+                        }
+                        if (existing.hasFileExtension("tpdb"))
+                        {
+                            const auto existingHdr = tapedb::LicenseManager::inspectTpdbHeader(existing);
+                            const bool sameId = existingHdr.valid && !hdr.profileId.empty() && existingHdr.profileId == hdr.profileId;
+                            if (sameId || existing.getFileName() == f.getFileName())
+                            {
+                                duplicateIdx = i;
+                                existingUnlocked = existingHdr.valid && (existingHdr.isFree || licenseManager_.isProfileUnlocked(existingHdr.profileId));
+                                break;
+                            }
+                        }
+                        else if (existing.getFileName() == f.getFileName())
+                        {
+                            duplicateIdx = i;
+                            existingUnlocked = true;
                             break;
                         }
                     }
-                    if (!alreadyFound)
+                    if (duplicateIdx < 0)
                     {
                         results.add(f);
+                    }
+                    else if (fUnlocked && !existingUnlocked)
+                    {
+                        // Prefer unlocked/free profile over a locked duplicate
+                        results.set(duplicateIdx, f);
                     }
                 }
             }

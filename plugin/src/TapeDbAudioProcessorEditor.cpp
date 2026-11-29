@@ -697,7 +697,7 @@ String readPresetDisplayName(const File& fileOrDir, const tapedb::LicenseManager
         const auto hdr = tapedb::LicenseManager::inspectTpdbHeader(fileOrDir);
         if (hdr.valid)
         {
-            const bool unlocked = licenseManager.isProfileUnlocked(hdr.profileId);
+            const bool unlocked = hdr.isFree || licenseManager.isProfileUnlocked(hdr.profileId);
             const String base = String::fromUTF8(hdr.displayName.c_str(), static_cast<int>(hdr.displayName.size()));
             return (unlocked ? "" : "[LOCKED] ") + base;
         }
@@ -1827,8 +1827,8 @@ void TapeDbAudioProcessorEditor::loadPresetAt(int zeroBasedIndex)
                 "A .cifrolic license file is required to unlock this profile.\n\n"
                 "Your Machine Code has been copied to clipboard:\n",
                 language_) + machineCode + "\n\n" + localized(
-                "Отправьте его в Telegram-бот, затем выберите полученный файл .cifrolic через «Загрузить свой .tapedb...» или положите в папку Documents/TapeDb.",
-                "Send it to the Telegram bot, then select the received .cifrolic file via 'Load Custom...' or place it in Documents/TapeDb.",
+                "Отправьте его в Telegram-бот, затем выберите полученный файл .cifrolic через «Загрузить свой .tapedb...» или положите в папку Documents/cifrotronika/TapeProfiles.",
+                "Send it to the Telegram bot, then select the received .cifrolic file via 'Load Custom...' or place it in Documents/cifrotronika/TapeProfiles.",
                 language_);
             juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, title, msg);
         }
