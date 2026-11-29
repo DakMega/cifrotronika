@@ -61,3 +61,78 @@ Name: "{userdocs}\cifrotronika\TapeProfiles"; Flags: uninsneveruninstall
 [Icons]
 Name: "{group}\cifrotronika (Standalone)"; Filename: "{app}\cifrotronika.exe"; Components: standalone
 Name: "{group}\Uninstall cifrotronika"; Filename: "{uninstallexe}"
+
+[Code]
+var
+  RemoveUserDataCheck: Boolean;
+
+procedure AskRemoveUserData();
+var
+  Form: TSetupForm;
+  CheckBox: TNewCheckBox;
+  OkButton: TNewButton;
+  IsRus: Boolean;
+begin
+  RemoveUserDataCheck := False;
+  if UninstallSilent then
+    Exit;
+
+  IsRus := (ActiveLanguage = 'russian');
+  Form := CreateCustomForm();
+  try
+    Form.ClientWidth := ScaleX(400);
+    Form.ClientHeight := ScaleY(104);
+    Form.Position := poScreenCenter;
+    if IsRus then
+      Form.Caption := 'Удаление cifrotronika — данные пользователя'
+    else
+      Form.Caption := 'Uninstall cifrotronika — User Data';
+
+    CheckBox := TNewCheckBox.Create(Form);
+    CheckBox.Parent := Form;
+    CheckBox.Left := ScaleX(16);
+    CheckBox.Top := ScaleY(20);
+    CheckBox.Width := ScaleX(368);
+    CheckBox.Height := ScaleY(24);
+    CheckBox.Checked := False;
+    if IsRus then
+      CheckBox.Caption := 'Удалить базу профилей ленты (.tpdb) и файлы лицензий'
+    else
+      CheckBox.Caption := 'Delete Tape Profiles database (.tpdb) and license files';
+
+    OkButton := TNewButton.Create(Form);
+    OkButton.Parent := Form;
+    OkButton.Left := ScaleX(296);
+    OkButton.Top := ScaleY(62);
+    OkButton.Width := ScaleX(88);
+    OkButton.Height := ScaleY(26);
+    if IsRus then
+      OkButton.Caption := 'Продолжить'
+    else
+      OkButton.Caption := 'Continue';
+    OkButton.ModalResult := mrOk;
+    OkButton.Default := True;
+
+    Form.ShowModal();
+    RemoveUserDataCheck := CheckBox.Checked;
+  finally
+    Form.Free();
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    AskRemoveUserData();
+  end
+  else if CurUninstallStep = usPostUninstall then
+  begin
+    if RemoveUserDataCheck then
+    begin
+      DelTree(ExpandConstant('{userdocs}\cifrotronika'), True, True, True);
+      DelTree(ExpandConstant('{userappdata}\DakMega\cifrotronika'), True, True, True);
+      DelTree(ExpandConstant('{commonappdata}\DakMega\cifrotronika'), True, True, True);
+    end;
+  end;
+end;

@@ -1829,7 +1829,7 @@ void TapeDbAudioProcessorEditor::loadPresetAt(int zeroBasedIndex)
                 language_) + machineCode + "\n\n" + localized(
                 "Отправьте его в Telegram-бот, затем выберите полученный файл .cifrolic через «Загрузить свой .tapedb...» или положите в папку Documents/cifrotronika/TapeProfiles.",
                 "Send it to the Telegram bot, then select the received .cifrolic file via 'Load Custom...' or place it in Documents/cifrotronika/TapeProfiles.",
-                language_);
+                language_) + "\n\n[" + licErr + "]";
             juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, title, msg);
         }
         refreshPresetList();

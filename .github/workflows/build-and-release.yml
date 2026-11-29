@@ -65,7 +65,9 @@ jobs:
           cp -R "$ART/Standalone/cifrotronika.app" staging/cifrotronika/
           cp packaging/demo_profiles/*.tpdb staging/cifrotronika/TapeProfiles/
           cp LICENSE LICENSES.md EULA.md DISCLAIMER.md staging/cifrotronika/
-          xattr -cr staging/cifrotronika/cifrotronika.vst3 staging/cifrotronika/cifrotronika.app || true
+          cp "packaging/macos/Uninstall cifrotronika.command" staging/cifrotronika/
+          chmod +x "staging/cifrotronika/Uninstall cifrotronika.command"
+          xattr -cr staging/cifrotronika/cifrotronika.vst3 staging/cifrotronika/cifrotronika.app "staging/cifrotronika/Uninstall cifrotronika.command" || true
           codesign --force --deep -s - staging/cifrotronika/cifrotronika.vst3
           codesign --force --deep -s - staging/cifrotronika/cifrotronika.app
           ln -s /Library/Audio/Plug-Ins/VST3 staging/cifrotronika/VST3_Folder
