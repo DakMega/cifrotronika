@@ -96,16 +96,9 @@
 - **Windows:** `%USERPROFILE%\Documents\cifrotronika\TapeProfiles\`
 
 #### Obtaining & Activating `.tpdb` Profiles
-1. Official free demo packs and commercial tape/machine profile databases are distributed separately via our official Telegram bot: **[@cifrotronika_bot](https://t.me/cifrotronika_bot)** (additional channels will be added in the future).
-2. For machine-bound commercial `.tpdb` packs, open **Machine Code / Activation...** in the plugin menu to copy your `CIFRO2-...` machine code.
-3. Send your `CIFRO2-...` code to **[@cifrotronika_bot](https://t.me/cifrotronika_bot)**.
-4. Drag and drop the delivered `.tpdb` / `.cifrolic` file directly onto the **cifrotronika** plugin window (or copy it into `TapeProfiles/`).
-
-<p align="center">
-  <a href="https://t.me/cifrotronika_bot">
-    <img src="docs/assets/cifrotronika_bot_qr.jpg" alt="@cifrotronika_bot Telegram QR Code" width="210" />
-  </a>
-</p>
+1. Two free demo `.tpdb` profiles are bundled with the installer. To get access to additional tape/machine profile databases, apply to become a tester via our Telegram bot: **[@cifrotronika_bot](https://t.me/cifrotronika_bot)** (press **«🧪 Become a Tester»**).
+2. For machine-bound `.tpdb` packs, open **Machine Code / Activation...** in the plugin menu to copy your `CIFRO2-...` machine code and send it to **[@cifrotronika_bot](https://t.me/cifrotronika_bot)**.
+3. Drag and drop the delivered `.tpdb` / `.cifrolic` file directly onto the **cifrotronika** plugin window (or copy it into `TapeProfiles/`).
 
 > **Legal Note:** `.tpdb` database files are independent data works, not part of this GPLv3 repository, and are governed by [`EULA.md`](EULA.md). See [`DISCLAIMER.md`](DISCLAIMER.md) for hardware/tape trademark non-affiliation notices.
 
@@ -342,16 +335,9 @@ cifrotronika/
 - **Windows:** `%USERPROFILE%\Documents\cifrotronika\TapeProfiles\`
 
 #### Получение и активация `.tpdb`-профилей
-1. Официальные бесплатные демо-паки и платные базы профилей магнитофонов/лент распространяются отдельно через официального Telegram-бота: **[@cifrotronika_bot](https://t.me/cifrotronika_bot)** (в будущем будут добавлены и другие каналы).
-2. Для коммерческих `.tpdb`-паков с привязкой к устройству откройте в меню плагина **«Код машины / Активация...»** и скопируйте код вида `CIFRO2-...`.
-3. Отправьте ваш код `CIFRO2-...` боту **[@cifrotronika_bot](https://t.me/cifrotronika_bot)**.
-4. Перетащите полученный файл `.tpdb` / `.cifrolic` прямо в окно плагина **cifrotronika** (или скопируйте в папку `TapeProfiles/`).
-
-<p align="center">
-  <a href="https://t.me/cifrotronika_bot">
-    <img src="docs/assets/cifrotronika_bot_qr.jpg" alt="QR-код Telegram-бота @cifrotronika_bot" width="210" />
-  </a>
-</p>
+1. Две демонстрационные базы `.tpdb` уже включены в установщик. Чтобы получить доступ к дополнительным профилям магнитофонов и лент, подайте заявку тестировщика через Telegram-бота: **[@cifrotronika_bot](https://t.me/cifrotronika_bot)** (кнопка **«🧪 Стать тестировщиком»**).
+2. Для `.tpdb`-паков с привязкой к устройству откройте в меню плагина **«Код машины / Активация...»**, скопируйте код `CIFRO2-...` и отправьте его боту **[@cifrotronika_bot](https://t.me/cifrotronika_bot)**.
+3. Перетащите полученный файл `.tpdb` / `.cifrolic` прямо в окно плагина **cifrotronika** (или скопируйте в папку `TapeProfiles/`).
 
 > **Юридическое примечание:** файлы баз данных `.tpdb` являются самостоятельными объектами данных, не входят в состав GPLv3-репозитория и регулируются [`EULA.md`](EULA.md). Информацию об отсутствии аффилированности с производителями оборудования и лент см. в [`DISCLAIMER.md`](DISCLAIMER.md).
 
