@@ -12,7 +12,8 @@
 class TapeDbAudioProcessorEditor : public juce::AudioProcessorEditor,
                                    public juce::Timer,
                                    public juce::ComboBox::Listener,
-                                   public juce::Button::Listener
+                                   public juce::Button::Listener,
+                                   public juce::FileDragAndDropTarget
 {
 public:
     explicit TapeDbAudioProcessorEditor(TapeDbAudioProcessor& ownerProcessor);
@@ -24,6 +25,9 @@ public:
 
     void comboBoxChanged(juce::ComboBox* comboBoxThatHasChanged) override;
     void buttonClicked(juce::Button* button) override;
+
+    bool isInterestedInFileDrag(const juce::StringArray& files) override;
+    void filesDropped(const juce::StringArray& files, int x, int y) override;
 
 private:
     class ChassisComponent;
@@ -101,7 +105,7 @@ private:
     bool hostRecording_{false};
     bool isUpdatingProfile_{false};
 
-    Cifrotronika::Language language_{Cifrotronika::Language::ru};
+    Cifrotronika::Language language_{Cifrotronika::Language::en};
     int speedAssetIndex_{-1};
     int lastProfileIndex_{-1};
     juce::String lastCurrentPresetPath_;
@@ -131,6 +135,7 @@ private:
     juce::String profileBadgeText_;
     juce::String noTapeText_;
     juce::String customPresetText_;
+    juce::String machineCodeMenuText_;
     juce::String chooserTitleText_;
     juce::String closeDrawerText_;
     juce::String inOledLabelText_;
@@ -168,6 +173,7 @@ private:
     void refreshPresetList();
     void loadPresetAt(int zeroBasedIndex);
     void browseForCustomPreset();
+    void showMachineCodeDialog();
     void selectSimulationProfile(int zeroBasedIndex);
     void markSimulationProfileCustom();
     void syncSimulationProfileCombo();

@@ -69,8 +69,8 @@ def run(cmd, cwd=None):
     subprocess.check_call(cmd, shell=True, cwd=cwd)
 
 def main():
-    repo_root = "/Users/user/tapedb-vst"
-    src_docs = "/Users/user/Documents"
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src_docs = os.path.expanduser("~/Documents")
     vst3_src = "/tmp/build_universal/TapeDbVst_artefacts/Release/VST3/TapeDbVst.vst3"
     pkg_root = "/tmp/tapedb_macos_root"
     pkg_scripts = "/tmp/tapedb_macos_scripts"

@@ -31,7 +31,7 @@ juce::File getDocumentsDir()
         if (dir.isDirectory())
             return dir;
     }
-    return juce::File("/Users/user/Documents");
+    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
 }
 
 const char* const kPresetNames[5] = {

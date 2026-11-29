@@ -13,9 +13,21 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_compile_definitions(_USE_MATH_DEFINES)
 
 # ------------------------------------------------------------------------------
-# JUCE 9.0.4 Local Integration
+# JUCE 9.x Integration
 # ------------------------------------------------------------------------------
-set(JUCE_DIR "/Users/user/MixHelper/vst_src/JUCE" CACHE PATH "Path to local JUCE installation")
+if(NOT DEFINED JUCE_DIR OR JUCE_DIR STREQUAL "")
+    if(DEFINED ENV{JUCE_DIR} AND NOT "$ENV{JUCE_DIR}" STREQUAL "")
+        set(JUCE_DIR "$ENV{JUCE_DIR}" CACHE PATH "Path to local JUCE installation")
+    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/JUCE/CMakeLists.txt")
+        set(JUCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/JUCE" CACHE PATH "Path to local JUCE installation")
+    elseif(EXISTS "$ENV{HOME}/JUCE/CMakeLists.txt")
+        set(JUCE_DIR "$ENV{HOME}/JUCE" CACHE PATH "Path to local JUCE installation")
+    elseif(EXISTS "C:/JUCE/CMakeLists.txt")
+        set(JUCE_DIR "C:/JUCE" CACHE PATH "Path to local JUCE installation")
+    else()
+        set(JUCE_DIR "" CACHE PATH "Path to local JUCE installation")
+    endif()
+endif()
 
 if(EXISTS "${JUCE_DIR}/CMakeLists.txt")
     message(STATUS "Configuring JUCE from: ${JUCE_DIR}")
@@ -29,6 +41,9 @@ endif()
 # Target 1: tapedb_dsp (Pure C++20 DSP Engine Static Library)
 # ------------------------------------------------------------------------------
 add_library(tapedb_dsp STATIC
+    core_dsp/third_party/monocypher/monocypher.c
+    core_dsp/third_party/monocypher/monocypher-ed25519.c
+    core_dsp/src/LicenseManager.cpp
     core_dsp/src/TapeDbPackage.cpp
     core_dsp/src/PhaseResponseFir.cpp
     core_dsp/src/LinearMasterFir.cpp
@@ -48,6 +63,8 @@ target_include_directories(tapedb_dsp
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/core_dsp/include>
         $<INSTALL_INTERFACE:include>
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/core_dsp/third_party/monocypher
 )
 
 target_compile_features(tapedb_dsp PUBLIC cxx_std_20)

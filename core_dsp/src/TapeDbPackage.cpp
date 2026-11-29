@@ -1,4 +1,9 @@
 #include "tapedb/TapeDbPackage.hpp"
+#include "tapedb/LicenseManager.hpp"
+
+extern "C" {
+#include "monocypher.h"
+}
 
 #include <algorithm>
 #include <cmath>
@@ -6,6 +11,7 @@
 #include <fstream>
 #include <limits>
 #include <stdexcept>
+#include <unordered_map>
 
 namespace tapedb
 {
@@ -24,75 +30,162 @@ struct SaturationHeader
 };
 #pragma pack(pop)
 
+struct PackageSource
+{
+    virtual ~PackageSource() = default;
+    virtual std::string describe(const juce::String& relPath) const = 0;
+    virtual bool exists(const juce::String& relPath) const = 0;
+    virtual int64_t getSize(const juce::String& relPath) const = 0;
+    virtual juce::MemoryBlock readBytes(const juce::String& relPath) const = 0;
+
+    juce::var parseJson(const juce::String& relPath) const
+    {
+        const auto mb = readBytes(relPath);
+        return juce::JSON::parse(juce::String::fromUTF8(static_cast<const char*>(mb.getData()),
+                                                        static_cast<int>(mb.getSize())));
+    }
+};
+
+struct DirectorySource final : PackageSource
+{
+    explicit DirectorySource(const juce::File& dir) : root(dir) {}
+
+    std::string describe(const juce::String& relPath) const override
+    {
+        return root.getChildFile(relPath).getFullPathName().toStdString();
+    }
+
+    bool exists(const juce::String& relPath) const override
+    {
+        return root.getChildFile(relPath).existsAsFile();
+    }
+
+    int64_t getSize(const juce::String& relPath) const override
+    {
+        return root.getChildFile(relPath).getSize();
+    }
+
+    juce::MemoryBlock readBytes(const juce::String& relPath) const override
+    {
+        const juce::File f = root.getChildFile(relPath);
+        juce::MemoryBlock mb;
+        if (!f.loadFileAsData(mb))
+            throw std::runtime_error("TapeDbPackage: failed to read file: " + f.getFullPathName().toStdString());
+        return mb;
+    }
+
+    juce::File root;
+};
+
+struct ZipMemorySource final : PackageSource
+{
+    explicit ZipMemorySource(const juce::MemoryBlock& zipData, const juce::File& srcFile)
+        : memStream(zipData, false), zip(memStream), sourceFile(srcFile)
+    {
+        for (int i = 0; i < zip.getNumEntries(); ++i)
+        {
+            if (const auto* entry = zip.getEntry(i))
+            {
+                juce::String name = entry->filename.replaceCharacter('\\', '/');
+                while (name.startsWithChar('/'))
+                    name = name.substring(1);
+                entryIndex[name.toStdString()] = i;
+            }
+        }
+    }
+
+    std::string describe(const juce::String& relPath) const override
+    {
+        return (sourceFile.getFullPathName() + "!" + relPath).toStdString();
+    }
+
+    bool exists(const juce::String& relPath) const override
+    {
+        return entryIndex.find(relPath.toStdString()) != entryIndex.end();
+    }
+
+    int64_t getSize(const juce::String& relPath) const override
+    {
+        auto it = entryIndex.find(relPath.toStdString());
+        if (it == entryIndex.end())
+            return 0;
+        const auto* entry = zip.getEntry(it->second);
+        return entry != nullptr ? entry->uncompressedSize : 0;
+    }
+
+    juce::MemoryBlock readBytes(const juce::String& relPath) const override
+    {
+        auto it = entryIndex.find(relPath.toStdString());
+        if (it == entryIndex.end())
+            throw std::runtime_error("TapeDbPackage: entry not found in .tpdb: " + relPath.toStdString());
+        std::unique_ptr<juce::InputStream> entryStream(zip.createStreamForEntry(it->second));
+        if (!entryStream)
+            throw std::runtime_error("TapeDbPackage: failed to decompress entry in .tpdb: " + relPath.toStdString());
+        juce::MemoryBlock mb;
+        entryStream->readIntoMemoryBlock(mb);
+        return mb;
+    }
+
+    juce::MemoryInputStream memStream;
+    mutable juce::ZipFile zip;
+    juce::File sourceFile;
+    std::unordered_map<std::string, int> entryIndex;
+};
+
 void ensureFiniteValues(const std::vector<float>& values, const std::string& contextName)
 {
     if (!std::all_of(values.begin(), values.end(), [](float value) { return std::isfinite(value); }))
         throw std::runtime_error("TapeDbPackage: non-finite value in " + contextName);
 }
 
-std::vector<float> loadRawFloatVector(const juce::File& file, size_t expectedCount, const std::string& contextName)
+std::vector<float> loadRawFloatVector(const PackageSource& src, const juce::String& relPath, size_t expectedCount, const std::string& contextName)
 {
-    if (!file.existsAsFile())
+    if (!src.exists(relPath))
     {
         throw std::runtime_error("TapeDbPackage: required binary file not found: " +
-                                 file.getFullPathName().toStdString() + " (" + contextName + ")");
+                                 src.describe(relPath) + " (" + contextName + ")");
     }
 
     const int64_t expectedBytes = static_cast<int64_t>(expectedCount * sizeof(float));
-    const int64_t actualBytes = file.getSize();
+    const int64_t actualBytes = src.getSize(relPath);
 
     if (actualBytes != expectedBytes)
     {
-        throw std::runtime_error("TapeDbPackage: file size mismatch for " + file.getFileName().toStdString() +
+        throw std::runtime_error("TapeDbPackage: file size mismatch for " + relPath.toStdString() +
                                  ": expected " + std::to_string(expectedBytes) + " bytes, got " +
                                  std::to_string(actualBytes) + " bytes (" + contextName + ")");
     }
 
+    const juce::MemoryBlock mb = src.readBytes(relPath);
+    if (static_cast<int64_t>(mb.getSize()) != expectedBytes)
+        throw std::runtime_error("TapeDbPackage: read size mismatch for " + src.describe(relPath));
+
     std::vector<float> data(expectedCount);
-    std::ifstream stream(file.getFullPathName().toRawUTF8(), std::ios::binary);
-
-    if (!stream)
-    {
-        throw std::runtime_error("TapeDbPackage: failed to open binary file for reading: " +
-                                 file.getFullPathName().toStdString());
-    }
-
-    stream.read(reinterpret_cast<char*>(data.data()), expectedBytes);
-
-    if (!stream)
-    {
-        throw std::runtime_error("TapeDbPackage: read error while reading binary file: " +
-                                 file.getFullPathName().toStdString());
-    }
-
+    std::memcpy(data.data(), mb.getData(), static_cast<size_t>(expectedBytes));
     ensureFiniteValues(data, contextName);
     return data;
 }
 
-std::vector<float> loadVariableFloatVector(const juce::File& file)
+std::vector<float> loadVariableFloatVector(const PackageSource& src, const juce::String& relPath)
 {
-    if (!file.existsAsFile())
+    if (!src.exists(relPath))
         return {};
     constexpr int64_t kMaxVariableFloatBytes = 256LL * 1024LL * 1024LL;
-    const int64_t bytes = file.getSize();
+    const int64_t bytes = src.getSize(relPath);
     if (bytes <= 0 || bytes > kMaxVariableFloatBytes || (bytes % static_cast<int64_t>(sizeof(float))) != 0)
-        throw std::runtime_error("TapeDbPackage: invalid float vector size for " + file.getFullPathName().toStdString());
+        throw std::runtime_error("TapeDbPackage: invalid float vector size for " + src.describe(relPath));
+    const juce::MemoryBlock mb = src.readBytes(relPath);
     std::vector<float> data(static_cast<size_t>(bytes / static_cast<int64_t>(sizeof(float))));
-    std::ifstream stream(file.getFullPathName().toRawUTF8(), std::ios::binary);
-    if (!stream)
-        throw std::runtime_error("TapeDbPackage: failed to open " + file.getFullPathName().toStdString());
-    stream.read(reinterpret_cast<char*>(data.data()), bytes);
-    if (!stream)
-        throw std::runtime_error("TapeDbPackage: failed to read " + file.getFullPathName().toStdString());
-    ensureFiniteValues(data, file.getFileName().toStdString());
+    std::memcpy(data.data(), mb.getData(), static_cast<size_t>(bytes));
+    ensureFiniteValues(data, relPath.toStdString());
     return data;
 }
 
-std::vector<float> loadOptionalRawFloatVector(const juce::File& file, size_t expectedCount, const std::string& contextName)
+std::vector<float> loadOptionalRawFloatVector(const PackageSource& src, const juce::String& relPath, size_t expectedCount, const std::string& contextName)
 {
-    if (!file.existsAsFile())
+    if (!src.exists(relPath))
         return {};
-    return loadRawFloatVector(file, expectedCount, contextName);
+    return loadRawFloatVector(src, relPath, expectedCount, contextName);
 }
 
 int requirePhaseInteger(const juce::var& object, const char* key, int minimum, int maximum)
@@ -159,25 +252,22 @@ std::string requirePhaseSidecarFilename(const juce::var& files, const char* chan
     return filename;
 }
 
-std::vector<PhaseResponseRecord> loadPhaseSidecar(const juce::File& file, size_t expectedRecords)
+std::vector<PhaseResponseRecord> loadPhaseSidecar(const PackageSource& src, const juce::String& relPath, size_t expectedRecords)
 {
     constexpr int64_t kMaxSidecarBytes = 512LL * 1024LL * 1024LL;
     const size_t expectedBytes = expectedRecords * 5U * sizeof(float);
-    const int64_t actualBytes = file.getSize();
-    if (!file.existsAsFile())
-        throw std::runtime_error("TapeDbPackage: phase sidecar not found: " + file.getFullPathName().toStdString());
+    const int64_t actualBytes = src.getSize(relPath);
+    if (!src.exists(relPath))
+        throw std::runtime_error("TapeDbPackage: phase sidecar not found: " + src.describe(relPath));
     if (actualBytes < 0 || actualBytes > kMaxSidecarBytes || static_cast<uint64_t>(actualBytes) != expectedBytes)
-        throw std::runtime_error("TapeDbPackage: phase sidecar size mismatch for " + file.getFileName().toStdString() +
+        throw std::runtime_error("TapeDbPackage: phase sidecar size mismatch for " + relPath.toStdString() +
                                  ": expected " + std::to_string(expectedBytes) + " bytes, got " +
                                  std::to_string(actualBytes));
 
-    std::vector<unsigned char> bytes(expectedBytes);
-    std::ifstream stream(file.getFullPathName().toRawUTF8(), std::ios::binary);
-    if (!stream)
-        throw std::runtime_error("TapeDbPackage: failed to open phase sidecar: " + file.getFullPathName().toStdString());
-    stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(expectedBytes));
-    if (!stream)
-        throw std::runtime_error("TapeDbPackage: failed to read phase sidecar: " + file.getFullPathName().toStdString());
+    const juce::MemoryBlock mb = src.readBytes(relPath);
+    if (mb.getSize() != expectedBytes)
+        throw std::runtime_error("TapeDbPackage: failed to read phase sidecar: " + src.describe(relPath));
+    const auto* bytes = static_cast<const unsigned char*>(mb.getData());
 
     std::vector<PhaseResponseRecord> records(expectedRecords);
     for (size_t record = 0; record < expectedRecords; ++record)
@@ -202,20 +292,19 @@ std::vector<PhaseResponseRecord> loadPhaseSidecar(const juce::File& file, size_t
         if (!std::isfinite(target.real) || !std::isfinite(target.imag) ||
             !std::isfinite(target.confidence) || !std::isfinite(target.groupDelayMs) ||
             !std::isfinite(target.excessPhaseDeg))
-            throw std::runtime_error("TapeDbPackage: non-finite value in phase sidecar " + file.getFileName().toStdString());
+            throw std::runtime_error("TapeDbPackage: non-finite value in phase sidecar " + relPath.toStdString());
         if (target.confidence < 0.0f || target.confidence > 1.0f)
-            throw std::runtime_error("TapeDbPackage: phase confidence outside [0, 1] in " + file.getFileName().toStdString());
+            throw std::runtime_error("TapeDbPackage: phase confidence outside [0, 1] in " + relPath.toStdString());
     }
     return records;
 }
 
-void loadOptionalPhaseResponse(const juce::File& packageDir, PhaseResponseSpec& phase)
+void loadOptionalPhaseResponse(const PackageSource& src, PhaseResponseSpec& phase)
 {
-    const juce::File jsonFile = packageDir.getChildFile("phase_response.json");
-    if (!jsonFile.existsAsFile())
+    if (!src.exists("phase_response.json"))
         return;
 
-    const auto parsed = juce::JSON::parse(jsonFile);
+    const auto parsed = src.parseJson("phase_response.json");
     if (!parsed.isObject())
         throw std::runtime_error("TapeDbPackage: failed to parse phase_response.json as an object");
     if (parsed.getProperty("schema_version", juce::var()).toString() != "1.0")
@@ -279,8 +368,9 @@ void loadOptionalPhaseResponse(const juce::File& packageDir, PhaseResponseSpec& 
         phase.bulkDelaySamples[static_cast<size_t>(channel)] = requirePhaseFloatArray(bulk, key, phase.levelsVu.size());
         phase.alignedLatencySamples[static_cast<size_t>(channel)] = requirePhaseInteger(aligned, key, 0, phase.fftSize - 1);
         phase.channelData[static_cast<size_t>(channel)].records = loadPhaseSidecar(
-            packageDir.getChildFile(juce::String::fromUTF8(phase.channelData[static_cast<size_t>(channel)].filename.c_str(),
-                                                           static_cast<int>(phase.channelData[static_cast<size_t>(channel)].filename.size()))),
+            src,
+            juce::String::fromUTF8(phase.channelData[static_cast<size_t>(channel)].filename.c_str(),
+                                   static_cast<int>(phase.channelData[static_cast<size_t>(channel)].filename.size())),
             expectedRecords);
     }
     if (phase.channelData[0].filename == phase.channelData[1].filename)
@@ -290,36 +380,26 @@ void loadOptionalPhaseResponse(const juce::File& packageDir, PhaseResponseSpec& 
 
 } // namespace
 
-std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File& packageDir)
+struct PackageLoader
 {
-    if (!packageDir.exists())
+    static std::unique_ptr<TapeDbPackage> loadFromSource(const PackageSource& src, const juce::File& sourceLocation)
     {
-        throw std::runtime_error("TapeDbPackage: package directory does not exist: " +
-                                 packageDir.getFullPathName().toStdString());
-    }
-
-    if (!packageDir.isDirectory())
-    {
-        throw std::runtime_error("TapeDbPackage: specified package path is not a directory: " +
-                                 packageDir.getFullPathName().toStdString());
-    }
-
     auto package = std::make_unique<TapeDbPackage>();
-    package->packageDirectory = packageDir;
+    package->packageDirectory = sourceLocation;
 
     // 1. Parse manifest.json
-    const juce::File manifestFile = packageDir.getChildFile("manifest.json");
-    if (!manifestFile.existsAsFile())
+    const juce::String manifestName = "manifest.json";
+    if (!src.exists(manifestName))
     {
         throw std::runtime_error("TapeDbPackage: manifest.json not found in: " +
-                                 packageDir.getFullPathName().toStdString());
+                                 sourceLocation.getFullPathName().toStdString());
     }
 
-    const juce::var manifest = juce::JSON::parse(manifestFile);
+    const juce::var manifest = src.parseJson(manifestName);
     if (!manifest.isObject())
     {
         throw std::runtime_error("TapeDbPackage: failed to parse manifest.json as JSON object in: " +
-                                 packageDir.getFullPathName().toStdString());
+                                 sourceLocation.getFullPathName().toStdString());
     }
 
     const juce::String version = manifest["tape_database_version"].toString();
@@ -327,18 +407,18 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
     {
         throw std::runtime_error("TapeDbPackage: unsupported tape_database_version '" +
                                  version.toStdString() + "' (expected '2.1.0') in: " +
-                                 manifestFile.getFullPathName().toStdString());
+                                 src.describe(manifestName));
     }
 
-    const juce::File saturationFile = packageDir.getChildFile("saturation_3d_lut.bin");
-    const juce::File curvesFile = packageDir.getChildFile("curves_3d_fan.json");
-    const juce::File hystPosFile = packageDir.getChildFile("lut_hysteresis_pos.bin");
-    const juce::File hystNegFile = packageDir.getChildFile("lut_hysteresis_neg.bin");
-    const juce::File noiseHissFile = packageDir.getChildFile("noise_tape_hiss_psd.bin");
-    const juce::File noiseElectronicsFile = packageDir.getChildFile("noise_electronics_psd.bin");
-    const juce::File wfPsdFile = packageDir.getChildFile("wow_flutter_psd.bin");
-    const juce::File linearFile = packageDir.getChildFile("linear_frequency_response.json");
-    const juce::File wallaceFile = packageDir.getChildFile("ir_wallace_linear.wav");
+    const juce::String saturationFile = "saturation_3d_lut.bin";
+    const juce::String curvesFile = "curves_3d_fan.json";
+    const juce::String hystPosFile = "lut_hysteresis_pos.bin";
+    const juce::String hystNegFile = "lut_hysteresis_neg.bin";
+    const juce::String noiseHissFile = "noise_tape_hiss_psd.bin";
+    const juce::String noiseElectronicsFile = "noise_electronics_psd.bin";
+    const juce::String wfPsdFile = "wow_flutter_psd.bin";
+    const juce::String linearFile = "linear_frequency_response.json";
+    const juce::String wallaceFile = "ir_wallace_linear.wav";
 
     auto moduleEnabled = [&](const char* name, bool legacyFallback) {
         if (auto modules = manifest["modules_included"]; modules.isObject() && modules.hasProperty(name))
@@ -346,11 +426,11 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
         return legacyFallback;
     };
 
-    const bool saturationEnabled = moduleEnabled("tape_3d_fan", saturationFile.existsAsFile() || curvesFile.existsAsFile());
-    const bool hysteresisEnabled = moduleEnabled("hysteresis", hystPosFile.existsAsFile() && hystNegFile.existsAsFile());
-    const bool noiseEnabled = moduleEnabled("noise_profile", noiseHissFile.existsAsFile() || noiseElectronicsFile.existsAsFile());
-    const bool wowFlutterEnabled = moduleEnabled("wow_flutter", wfPsdFile.existsAsFile());
-    const bool linearEnabled = moduleEnabled("linear_ir", linearFile.existsAsFile() || wallaceFile.existsAsFile());
+    const bool saturationEnabled = moduleEnabled("tape_3d_fan", src.exists(saturationFile) || src.exists(curvesFile));
+    const bool hysteresisEnabled = moduleEnabled("hysteresis", src.exists(hystPosFile) && src.exists(hystNegFile));
+    const bool noiseEnabled = moduleEnabled("noise_profile", src.exists(noiseHissFile) || src.exists(noiseElectronicsFile));
+    const bool wowFlutterEnabled = moduleEnabled("wow_flutter", src.exists(wfPsdFile));
+    const bool linearEnabled = moduleEnabled("linear_ir", src.exists(linearFile) || src.exists(wallaceFile));
 
     // 1.1. Device Profile
     if (auto dev = manifest["device_profile"]; dev.isObject())
@@ -504,10 +584,10 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
 
         package->hysteresis.selectedFrequencyHz = static_cast<float>(hyst.getProperty("selected_frequency_hz", package->hysteresis.testFrequencyHz));
         package->hysteresis.lutSourceFrequencyHz = static_cast<float>(hyst.getProperty("lut_source_frequency_hz", 0.0f));
-        const juce::File hystDataFile = packageDir.getChildFile("hysteresis_data.json");
-        if (hystDataFile.existsAsFile())
+        const juce::String hystDataFile = "hysteresis_data.json";
+        if (src.exists(hystDataFile))
         {
-            const auto data = juce::JSON::parse(hystDataFile);
+            const auto data = src.parseJson(hystDataFile);
             if (auto iterations = data["iterations"]; iterations.isObject())
             {
                 auto readConstants = [&](const juce::var& source, bool right, HysteresisFrequencyModel& model) {
@@ -664,34 +744,30 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
     // 2. Load saturation_3d_lut.bin when the module is included.
     if (saturationEnabled)
     {
-        if (!saturationFile.existsAsFile() && !curvesFile.existsAsFile())
+        if (!src.exists(saturationFile) && !src.exists(curvesFile))
         {
             throw std::runtime_error("TapeDbPackage: saturation module has neither saturation_3d_lut.bin nor curves_3d_fan.json");
         }
 
-        if (saturationFile.existsAsFile())
+        if (src.exists(saturationFile))
         {
             constexpr int64_t kExpectedSatSize = 33300;
-            if (saturationFile.getSize() != kExpectedSatSize)
+            if (src.getSize(saturationFile) != kExpectedSatSize)
             {
                 throw std::runtime_error("TapeDbPackage: invalid saturation_3d_lut.bin size: expected " +
                                          std::to_string(kExpectedSatSize) + " bytes, got " +
-                                         std::to_string(saturationFile.getSize()));
+                                         std::to_string(src.getSize(saturationFile)));
             }
 
-            std::ifstream satStream(saturationFile.getFullPathName().toRawUTF8(), std::ios::binary);
-            if (!satStream)
+            const juce::MemoryBlock satMb = src.readBytes(saturationFile);
+            if (static_cast<int64_t>(satMb.getSize()) != kExpectedSatSize)
             {
-                throw std::runtime_error("TapeDbPackage: failed to open saturation_3d_lut.bin for reading: " +
-                                         saturationFile.getFullPathName().toStdString());
+                throw std::runtime_error("TapeDbPackage: failed to read saturation_3d_lut.bin");
             }
 
+            const auto* rawPtr = static_cast<const uint8_t*>(satMb.getData());
             SaturationHeader header{};
-            satStream.read(reinterpret_cast<char*>(&header), sizeof(header));
-            if (!satStream)
-            {
-                throw std::runtime_error("TapeDbPackage: failed to read header of saturation_3d_lut.bin");
-            }
+            std::memcpy(&header, rawPtr, sizeof(header));
 
             if (header.magic[0] != 'T' || header.magic[1] != '3' || header.magic[2] != 'D' || header.magic[3] != 'F')
             {
@@ -719,19 +795,15 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
             package->saturation3d.levelMax = header.levelMax;
 
             package->saturation3d.gridFreqs.resize(header.nFreqs);
-            satStream.read(reinterpret_cast<char*>(package->saturation3d.gridFreqs.data()), header.nFreqs * sizeof(float));
-            if (!satStream)
-            {
-                throw std::runtime_error("TapeDbPackage: failed to read grid frequencies from saturation_3d_lut.bin");
-            }
+            std::memcpy(package->saturation3d.gridFreqs.data(),
+                        rawPtr + sizeof(header),
+                        header.nFreqs * sizeof(float));
 
             const size_t matrixElements = static_cast<size_t>(header.nLevels) * header.nFreqs;
             package->saturation3d.deltaMatrix.resize(matrixElements);
-            satStream.read(reinterpret_cast<char*>(package->saturation3d.deltaMatrix.data()), matrixElements * sizeof(float));
-            if (!satStream)
-            {
-                throw std::runtime_error("TapeDbPackage: failed to read delta matrix from saturation_3d_lut.bin");
-            }
+            std::memcpy(package->saturation3d.deltaMatrix.data(),
+                        rawPtr + sizeof(header) + (header.nFreqs * sizeof(float)),
+                        matrixElements * sizeof(float));
             ensureFiniteValues(package->saturation3d.gridFreqs, "saturation frequency grid");
             ensureFiniteValues(package->saturation3d.deltaMatrix, "saturation delta matrix");
         }
@@ -741,10 +813,10 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
     if (hysteresisEnabled)
     {
         constexpr size_t kHystTableSize = 512 * 512;
-        package->hysteresis.lutPos = loadRawFloatVector(hystPosFile, kHystTableSize, "Hysteresis Pos LUT");
-        package->hysteresis.lutNeg = loadRawFloatVector(hystNegFile, kHystTableSize, "Hysteresis Neg LUT");
-        package->hysteresis.lutPosR = loadOptionalRawFloatVector(packageDir.getChildFile("lut_hysteresis_r_pos.bin"), kHystTableSize, "Hysteresis Right Pos LUT");
-        package->hysteresis.lutNegR = loadOptionalRawFloatVector(packageDir.getChildFile("lut_hysteresis_r_neg.bin"), kHystTableSize, "Hysteresis Right Neg LUT");
+        package->hysteresis.lutPos = loadRawFloatVector(src, hystPosFile, kHystTableSize, "Hysteresis Pos LUT");
+        package->hysteresis.lutNeg = loadRawFloatVector(src, hystNegFile, kHystTableSize, "Hysteresis Neg LUT");
+        package->hysteresis.lutPosR = loadOptionalRawFloatVector(src, "lut_hysteresis_r_pos.bin", kHystTableSize, "Hysteresis Right Pos LUT");
+        package->hysteresis.lutNegR = loadOptionalRawFloatVector(src, "lut_hysteresis_r_neg.bin", kHystTableSize, "Hysteresis Right Neg LUT");
         if (package->hysteresis.lutPosR.empty() != package->hysteresis.lutNegR.empty())
             throw std::runtime_error("TapeDbPackage: incomplete right-channel hysteresis LUT pair");
         package->hysteresis.hasRightChannel = !package->hysteresis.lutPosR.empty() && !package->hysteresis.lutNegR.empty();
@@ -753,17 +825,16 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
     if (noiseEnabled)
     {
         constexpr size_t kNoisePsdSize = 2048;
-        package->noise.noiseTapeHissPsd = loadRawFloatVector(noiseHissFile, kNoisePsdSize, "Tape Hiss PSD");
-        package->noise.noiseElectronicsPsd = loadRawFloatVector(noiseElectronicsFile, kNoisePsdSize, "Electronics PSD");
-        package->noise.noiseTapeHissPsdL = loadOptionalRawFloatVector(packageDir.getChildFile("noise_tape_hiss_psd_l.bin"), kNoisePsdSize, "Tape Hiss Left PSD");
-        package->noise.noiseTapeHissPsdR = loadOptionalRawFloatVector(packageDir.getChildFile("noise_tape_hiss_psd_r.bin"), kNoisePsdSize, "Tape Hiss Right PSD");
-        package->noise.noiseElectronicsPsdL = loadOptionalRawFloatVector(packageDir.getChildFile("noise_electronics_psd_l.bin"), kNoisePsdSize, "Electronics Left PSD");
-        package->noise.noiseElectronicsPsdR = loadOptionalRawFloatVector(packageDir.getChildFile("noise_electronics_psd_r.bin"), kNoisePsdSize, "Electronics Right PSD");
+        package->noise.noiseTapeHissPsd = loadRawFloatVector(src, noiseHissFile, kNoisePsdSize, "Tape Hiss PSD");
+        package->noise.noiseElectronicsPsd = loadRawFloatVector(src, noiseElectronicsFile, kNoisePsdSize, "Electronics PSD");
+        package->noise.noiseTapeHissPsdL = loadOptionalRawFloatVector(src, "noise_tape_hiss_psd_l.bin", kNoisePsdSize, "Tape Hiss Left PSD");
+        package->noise.noiseTapeHissPsdR = loadOptionalRawFloatVector(src, "noise_tape_hiss_psd_r.bin", kNoisePsdSize, "Tape Hiss Right PSD");
+        package->noise.noiseElectronicsPsdL = loadOptionalRawFloatVector(src, "noise_electronics_psd_l.bin", kNoisePsdSize, "Electronics Left PSD");
+        package->noise.noiseElectronicsPsdR = loadOptionalRawFloatVector(src, "noise_electronics_psd_r.bin", kNoisePsdSize, "Electronics Right PSD");
 
-        const juce::File noiseJsonFile = packageDir.getChildFile("noise_profile.json");
-        if (noiseJsonFile.existsAsFile())
+        if (src.exists("noise_profile.json"))
         {
-            const auto noiseJson = juce::JSON::parse(noiseJsonFile);
+            const auto noiseJson = src.parseJson("noise_profile.json");
             auto tape = noiseJson["tape_noise"];
             auto electronics = noiseJson["electronics_noise"];
             package->noise.tapePsdMeasuredL = tape.isObject() && static_cast<bool>(tape.getProperty("success", false)) && tape.hasProperty("spectrum_dbfs_l");
@@ -776,14 +847,13 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
     if (wowFlutterEnabled)
     {
         constexpr size_t kWfPsdSize = 4096;
-        package->wowFlutter.wowFlutterPsd = loadRawFloatVector(wfPsdFile, kWfPsdSize, "Wow/Flutter PSD");
-        package->wowFlutter.wowFlutterPsdL = loadOptionalRawFloatVector(packageDir.getChildFile("wow_flutter_psd_l.bin"), kWfPsdSize, "Wow/Flutter Left PSD");
-        package->wowFlutter.wowFlutterPsdR = loadOptionalRawFloatVector(packageDir.getChildFile("wow_flutter_psd_r.bin"), kWfPsdSize, "Wow/Flutter Right PSD");
+        package->wowFlutter.wowFlutterPsd = loadRawFloatVector(src, wfPsdFile, kWfPsdSize, "Wow/Flutter PSD");
+        package->wowFlutter.wowFlutterPsdL = loadOptionalRawFloatVector(src, "wow_flutter_psd_l.bin", kWfPsdSize, "Wow/Flutter Left PSD");
+        package->wowFlutter.wowFlutterPsdR = loadOptionalRawFloatVector(src, "wow_flutter_psd_r.bin", kWfPsdSize, "Wow/Flutter Right PSD");
 
-        const juce::File wfDataFile = packageDir.getChildFile("wow_flutter_data.json");
-        if (wfDataFile.existsAsFile())
+        if (src.exists("wow_flutter_data.json"))
         {
-            const auto wfData = juce::JSON::parse(wfDataFile);
+            const auto wfData = src.parseJson("wow_flutter_data.json");
             auto extract = [](const juce::var& value, std::vector<float>& output) {
                 if (auto* array = value.getArray())
                 {
@@ -816,20 +886,22 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
     // 5. Load Wallace Minimum-Phase FIR when present; magnitude-only packages do not need it.
     if (linearEnabled)
     {
-        if (!wallaceFile.existsAsFile() && !linearFile.existsAsFile())
+        if (!src.exists(wallaceFile) && !src.exists(linearFile))
         {
             throw std::runtime_error("TapeDbPackage: linear module has neither ir_wallace_linear.wav nor linear_frequency_response.json");
         }
 
-        if (wallaceFile.existsAsFile())
+        if (src.exists(wallaceFile))
         {
             juce::AudioFormatManager formatManager;
             formatManager.registerBasicFormats();
-            std::unique_ptr<juce::AudioFormatReader> reader(formatManager.createReaderFor(wallaceFile));
+            const juce::MemoryBlock wavMb = src.readBytes(wallaceFile);
+            std::unique_ptr<juce::AudioFormatReader> reader(
+                formatManager.createReaderFor(std::make_unique<juce::MemoryInputStream>(wavMb, false)));
             if (!reader)
             {
                 throw std::runtime_error("TapeDbPackage: failed to decode WAV file: " +
-                                         wallaceFile.getFullPathName().toStdString());
+                                         src.describe(wallaceFile));
             }
 
             if (reader->lengthInSamples != 128)
@@ -845,10 +917,12 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
             std::copy(readPtr, readPtr + 128, package->wallaceFirTaps.begin());
             ensureFiniteValues(package->wallaceFirTaps, "Wallace left FIR");
 
-            const juce::File wavFileR = packageDir.getChildFile("ir_wallace_linear_r.wav");
-            if (wavFileR.existsAsFile())
+            const juce::String wavFileR = "ir_wallace_linear_r.wav";
+            if (src.exists(wavFileR))
             {
-                std::unique_ptr<juce::AudioFormatReader> readerR(formatManager.createReaderFor(wavFileR));
+                const juce::MemoryBlock wavMbR = src.readBytes(wavFileR);
+                std::unique_ptr<juce::AudioFormatReader> readerR(
+                    formatManager.createReaderFor(std::make_unique<juce::MemoryInputStream>(wavMbR, false)));
                 if (!readerR || readerR->lengthInSamples != 128)
                     throw std::runtime_error("TapeDbPackage: invalid right Wallace WAV");
                 juce::AudioBuffer<float> tempBufferR(1, 128);
@@ -863,9 +937,9 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
     }
 
     // 6. Load curves_3d_fan.json Ground Truth curves (optional / test verification)
-    if (saturationEnabled && curvesFile.existsAsFile())
+    if (saturationEnabled && src.exists(curvesFile))
     {
-        const juce::var parsedCurves = juce::JSON::parse(curvesFile);
+        const juce::var parsedCurves = src.parseJson(curvesFile);
         if (parsedCurves.isObject())
         {
             package->groundTruthCurves.name = parsedCurves.getProperty("name", "").toString().toStdString();
@@ -988,9 +1062,9 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
     }
 
     // 7. Load linear_frequency_response.json High-Resolution Linear Master curves
-    if (linearEnabled && linearFile.existsAsFile())
+    if (linearEnabled && src.exists(linearFile))
     {
-        const juce::var parsedLin = juce::JSON::parse(linearFile);
+        const juce::var parsedLin = src.parseJson(linearFile);
         if (!parsedLin.isObject())
             throw std::runtime_error("TapeDbPackage: failed to parse linear_frequency_response.json");
 
@@ -1066,12 +1140,11 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
     }
 
     // 8. Optional measured phase sidecar. Legacy packages remain magnitude-only.
-    loadOptionalPhaseResponse(packageDir, package->phaseResponse);
+    loadOptionalPhaseResponse(src, package->phaseResponse);
 
-    const juce::File volterraFile = packageDir.getChildFile("volterra_ir.json");
-    if (volterraFile.existsAsFile())
+    if (src.exists("volterra_ir.json"))
     {
-        const auto parsed = juce::JSON::parse(volterraFile);
+        const auto parsed = src.parseJson("volterra_ir.json");
         if (parsed.isObject() && parsed.getProperty("schema", "").toString() == "tapedb.volterra_ir.v1")
         {
             package->volterra.sourceSampleRateHz = static_cast<double>(parsed.getProperty("source_sample_rate_hz", 96000.0));
@@ -1087,7 +1160,7 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
                     const auto name = channel.getProperty(key, "").toString();
                     if (name.contains("/") || name.contains("\\"))
                         throw std::runtime_error("TapeDbPackage: invalid Volterra kernel path");
-                    return name.isEmpty() ? std::vector<float>{} : loadVariableFloatVector(packageDir.getChildFile(name));
+                    return name.isEmpty() ? std::vector<float>{} : loadVariableFloatVector(src, name);
                 };
                 package->volterra.h2Left = loadKernel(channels["left"], "h2");
                 package->volterra.h3Left = loadKernel(channels["left"], "h3");
@@ -1107,6 +1180,61 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File
     }
 
     return package;
+    }
+};
+
+std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromDirectory(const juce::File& packageDir)
+{
+    if (!packageDir.exists())
+    {
+        throw std::runtime_error("TapeDbPackage: package directory does not exist: " +
+                                 packageDir.getFullPathName().toStdString());
+    }
+
+    if (!packageDir.isDirectory())
+    {
+        throw std::runtime_error("TapeDbPackage: specified package path is not a directory: " +
+                                 packageDir.getFullPathName().toStdString());
+    }
+
+    DirectorySource src(packageDir);
+    return PackageLoader::loadFromSource(src, packageDir);
+}
+
+std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromZipMemory(const juce::MemoryBlock& zipBytes,
+                                                                const juce::File& sourceFile)
+{
+    ZipMemorySource src(zipBytes, sourceFile);
+    return PackageLoader::loadFromSource(src, sourceFile);
+}
+
+std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromTpdb(const juce::File& tpdbFile,
+                                                           const LicenseManager& licenseManager)
+{
+    const auto header = LicenseManager::inspectTpdbHeader(tpdbFile);
+    if (!header.valid)
+        throw std::runtime_error("TapeDbPackage: invalid or unreadable .tpdb header: " +
+                                 tpdbFile.getFullPathName().toStdString());
+
+    const auto keyOpt = licenseManager.getProfileKey(header.profileId);
+    if (!keyOpt.has_value())
+        throw std::runtime_error("TapeDbPackage: profile '" + header.profileId + "' is locked (no valid .cifrolic license).");
+
+    juce::MemoryBlock zipBytes;
+    struct ScopeWipe {
+        juce::MemoryBlock& mb;
+        ~ScopeWipe()
+        {
+            if (mb.getSize() > 0 && mb.getData() != nullptr)
+                crypto_wipe(mb.getData(), mb.getSize());
+        }
+    } wipeGuard{zipBytes};
+
+    std::string err;
+    if (!LicenseManager::decryptTpdbToZipMemory(tpdbFile, *keyOpt, zipBytes, err))
+        throw std::runtime_error("TapeDbPackage: " + err);
+
+    return loadFromZipMemory(zipBytes, tpdbFile);
 }
 
 } // namespace tapedb

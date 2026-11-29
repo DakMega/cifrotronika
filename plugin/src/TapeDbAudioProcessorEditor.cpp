@@ -690,9 +690,20 @@ void drawCenterVu(Graphics& g,
                Justification::centredRight);
 }
 
-String readPresetDisplayName(const File& directory)
+String readPresetDisplayName(const File& fileOrDir, const tapedb::LicenseManager& licenseManager)
 {
-    const auto manifest = directory.getChildFile("manifest.json");
+    if (fileOrDir.existsAsFile() && fileOrDir.hasFileExtension("tpdb"))
+    {
+        const auto hdr = tapedb::LicenseManager::inspectTpdbHeader(fileOrDir);
+        if (hdr.valid)
+        {
+            const bool unlocked = licenseManager.isProfileUnlocked(hdr.profileId);
+            const String base = String::fromUTF8(hdr.displayName.c_str(), static_cast<int>(hdr.displayName.size()));
+            return (unlocked ? "" : "[LOCKED] ") + base;
+        }
+    }
+
+    const auto manifest = fileOrDir.getChildFile("manifest.json");
     if (manifest.existsAsFile())
     {
         const auto parsed = JSON::parse(manifest);
@@ -711,7 +722,7 @@ String readPresetDisplayName(const File& directory)
         }
     }
 
-    return directory.getFileNameWithoutExtension().replace("_", " ");
+    return fileOrDir.getFileNameWithoutExtension().replace("_", " ");
 }
 } // namespace
 
@@ -1178,7 +1189,7 @@ public:
 
 private:
     ToggleStyle style_ { ToggleStyle::led };
-    Cifrotronika::Language language_ { Cifrotronika::Language::ru };
+    Cifrotronika::Language language_ { Cifrotronika::Language::en };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> attachment_;
 };
 
@@ -1754,16 +1765,18 @@ void TapeDbAudioProcessorEditor::refreshPresetList()
                 break;
             }
         }
-        if (!alreadyPresent && currentDirectory.isDirectory())
+        if (!alreadyPresent && (currentDirectory.isDirectory() || currentDirectory.existsAsFile()))
             presetFiles_.add(currentDirectory);
     }
+
+    processorRef.getLicenseManager().reloadLicenses();
 
     presetComboBox_.clear(juce::dontSendNotification);
     int selectedID = 0;
     for (int i = 0; i < presetFiles_.size(); ++i)
     {
         const int itemID = i + 1;
-        juce::String displayName = readPresetDisplayName(presetFiles_[i]);
+        juce::String displayName = readPresetDisplayName(presetFiles_[i], processorRef.getLicenseManager());
         if (presetFiles_[i].getFullPathName() == currentPath && processorRef.getCurrentPresetName().isNotEmpty())
             displayName = processorRef.getCurrentPresetName();
         presetComboBox_.addItem(displayName, itemID);
@@ -1772,8 +1785,10 @@ void TapeDbAudioProcessorEditor::refreshPresetList()
     }
 
     const int customID = presetFiles_.size() + 2;
+    const int machineCodeID = presetFiles_.size() + 3;
     presetComboBox_.addSeparator();
     presetComboBox_.addItem(customPresetText_, customID);
+    presetComboBox_.addItem(machineCodeMenuText_, machineCodeID);
     presetComboBox_.setTextWhenNothingSelected(noTapeText_);
 
     if (selectedID > 0)
@@ -1800,6 +1815,23 @@ void TapeDbAudioProcessorEditor::loadPresetAt(int zeroBasedIndex)
     }
     else
     {
+        const juce::String licErr = processorRef.getLastLicenseError();
+        if (licErr.isNotEmpty())
+        {
+            const juce::String machineCode = processorRef.getMachineCode();
+            juce::SystemClipboard::copyTextToClipboard(machineCode);
+            const juce::String title = localized("Профиль .tpdb заблокирован", "Locked .tpdb Profile", language_);
+            const juce::String msg = localized(
+                "Для открытия этого профиля требуется файл лицензии .cifrolic.\n\n"
+                "Код вашей машины скопирован в буфер обмена:\n",
+                "A .cifrolic license file is required to unlock this profile.\n\n"
+                "Your Machine Code has been copied to clipboard:\n",
+                language_) + machineCode + "\n\n" + localized(
+                "Отправьте его в Telegram-бот, затем выберите полученный файл .cifrolic через «Загрузить свой .tapedb...» или положите в папку Documents/TapeDb.",
+                "Send it to the Telegram bot, then select the received .cifrolic file via 'Load Custom...' or place it in Documents/TapeDb.",
+                language_);
+            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, title, msg);
+        }
         refreshPresetList();
     }
 }
@@ -1810,13 +1842,37 @@ void TapeDbAudioProcessorEditor::browseForCustomPreset()
     fileChooser_ = std::make_unique<juce::FileChooser>(
         chooserTitleText_,
         juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),
-        "");
+        "*.tpdb;*.cifrolic");
 
-    constexpr auto flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories;
+    constexpr auto flags = juce::FileBrowserComponent::openMode
+                         | juce::FileBrowserComponent::canSelectDirectories
+                         | juce::FileBrowserComponent::canSelectFiles;
     fileChooser_->launchAsync(flags, [this](const juce::FileChooser& chooser)
     {
         const auto result = chooser.getResult();
-        if (result.isDirectory() && processorRef.loadPresetFromDirectory(result))
+        if (result.existsAsFile() && result.hasFileExtension("cifrolic"))
+        {
+            juce::String err;
+            if (processorRef.importLicenseFile(result, err))
+            {
+                juce::AlertWindow::showMessageBoxAsync(
+                    juce::MessageBoxIconType::InfoIcon,
+                    localized("Лицензия активирована", "License Activated", language_),
+                    localized("Файл лицензии .cifrolic успешно импортирован!", "The .cifrolic license file was imported successfully!", language_));
+            }
+            else
+            {
+                juce::AlertWindow::showMessageBoxAsync(
+                    juce::MessageBoxIconType::WarningIcon,
+                    localized("Ошибка лицензии", "License Error", language_),
+                    err);
+            }
+            refreshPresetList();
+            return;
+        }
+
+        if ((result.isDirectory() || (result.existsAsFile() && result.hasFileExtension("tpdb"))) &&
+            processorRef.loadPresetFromDirectory(result))
         {
             refreshPresetList();
             updateTelemetryText();
@@ -1824,9 +1880,107 @@ void TapeDbAudioProcessorEditor::browseForCustomPreset()
         }
         else
         {
+            const juce::String licErr = processorRef.getLastLicenseError();
+            if (licErr.isNotEmpty())
+            {
+                const juce::String machineCode = processorRef.getMachineCode();
+                juce::SystemClipboard::copyTextToClipboard(machineCode);
+                juce::AlertWindow::showMessageBoxAsync(
+                    juce::MessageBoxIconType::InfoIcon,
+                    localized("Профиль .tpdb заблокирован", "Locked .tpdb Profile", language_),
+                    localized("Код вашей машины скопирован в буфер обмена:\n",
+                              "Your Machine Code has been copied to clipboard:\n",
+                              language_) + machineCode);
+            }
             refreshPresetList();
         }
     });
+}
+
+void TapeDbAudioProcessorEditor::showMachineCodeDialog()
+{
+    const juce::String machineCode = processorRef.getMachineCode();
+    juce::SystemClipboard::copyTextToClipboard(machineCode);
+    const juce::String profilesPath = TapeDbAudioProcessor::getTapeProfilesDirectory().getFullPathName();
+    const juce::String title = localized("Код машины и активация .tpdb", "Machine Code & .tpdb Activation", language_);
+    const juce::String msg = localized(
+        "Код вашей машины скопирован в буфер обмена:\n",
+        "Your Machine Code has been copied to clipboard:\n",
+        language_) + machineCode + "\n\n" + localized(
+        "1. Отправьте этот код боту @cifrotronika_bot в Telegram.\n"
+        "2. Полученный файл .tpdb (или .cifrolic) перетащите прямо в окно плагина (Drag & Drop) или положите в папку:\n",
+        "1. Send this code to @cifrotronika_bot on Telegram.\n"
+        "2. Drag & drop the received .tpdb (or .cifrolic) file onto the plugin window, or place it in:\n",
+        language_) + profilesPath;
+    juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, title, msg);
+}
+
+bool TapeDbAudioProcessorEditor::isInterestedInFileDrag(const juce::StringArray& files)
+{
+    for (const auto& path : files)
+    {
+        const juce::File f(path);
+        if (f.hasFileExtension("tpdb;cifrolic;tapedb"))
+            return true;
+    }
+    return false;
+}
+
+void TapeDbAudioProcessorEditor::filesDropped(const juce::StringArray& files, int /*x*/, int /*y*/)
+{
+    bool importedAny = false;
+    bool loadedPreset = false;
+
+    for (const auto& path : files)
+    {
+        const juce::File f(path);
+        if (f.existsAsFile() && f.hasFileExtension("cifrolic"))
+        {
+            juce::String err;
+            if (processorRef.importLicenseFile(f, err))
+                importedAny = true;
+            else
+                juce::AlertWindow::showMessageBoxAsync(
+                    juce::MessageBoxIconType::WarningIcon,
+                    localized("Ошибка лицензии", "License Error", language_),
+                    err);
+        }
+        else if (f.existsAsFile() && f.hasFileExtension("tpdb"))
+        {
+            const juce::File destDir = TapeDbAudioProcessor::getTapeProfilesDirectory();
+            const juce::File targetFile = destDir.getChildFile(f.getFileName());
+            if (f != targetFile)
+                f.copyFileTo(targetFile);
+
+            if (processorRef.loadPresetFromDirectory(targetFile))
+            {
+                loadedPreset = true;
+            }
+            else if (processorRef.getLastLicenseError().isNotEmpty())
+            {
+                showMachineCodeDialog();
+            }
+        }
+        else if (f.isDirectory() && f.hasFileExtension("tapedb"))
+        {
+            if (processorRef.loadPresetFromDirectory(f))
+                loadedPreset = true;
+        }
+    }
+
+    refreshPresetList();
+    if (loadedPreset)
+    {
+        updateTelemetryText();
+        chassis_->repaint();
+    }
+    else if (importedAny)
+    {
+        juce::AlertWindow::showMessageBoxAsync(
+            juce::MessageBoxIconType::InfoIcon,
+            localized("Лицензия активирована", "License Activated", language_),
+            localized("Файл лицензии .cifrolic успешно добавлен!", "The .cifrolic license file was imported successfully!", language_));
+    }
 }
 
 void TapeDbAudioProcessorEditor::selectSimulationProfile(int zeroBasedIndex)
@@ -1877,8 +2031,9 @@ void TapeDbAudioProcessorEditor::syncSimulationProfileCombo()
 void TapeDbAudioProcessorEditor::updateLanguage()
 {
     noTapeText_ = localized("Нет загруженного TapeDB", "No TapeDB loaded", language_);
-    customPresetText_ = localized("Загрузить свой .tapedb...", "Load Custom .tapedb...", language_);
-    chooserTitleText_ = localized("Выберите каталог пресета .tapedb", "Select a .tapedb Package Directory", language_);
+    customPresetText_ = localized("Загрузить свой .tapedb / .tpdb...", "Load Custom .tapedb / .tpdb...", language_);
+    machineCodeMenuText_ = localized("Код машины / Активация...", "Machine Code / Activation...", language_);
+    chooserTitleText_ = localized("Выберите профиль .tpdb / .tapedb или лицензию .cifrolic", "Select .tpdb / .tapedb Profile or .cifrolic License", language_);
     closeDrawerText_ = localized("\xc3\x97 \xd0\x97\xd0\x90\xd0\x9a\xd0\xa0\xd0\xab\xd0\xa2\xd0\xac", "\xc3\x97 CLOSE", language_);
     drawerCloseButton_->setButtonText(closeDrawerText_);
     languageRuButton_->setActive(language_ == Cifrotronika::Language::ru);
@@ -2222,6 +2377,11 @@ void TapeDbAudioProcessorEditor::comboBoxChanged(juce::ComboBox* comboBoxThatHas
             loadPresetAt(selectedID - 1);
         else if (selectedID == presetFiles_.size() + 2)
             browseForCustomPreset();
+        else if (selectedID == presetFiles_.size() + 3)
+        {
+            refreshPresetList();
+            showMachineCodeDialog();
+        }
     }
     else if (comboBoxThatHasChanged == &simProfileComboBox_)
     {

@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <tapedb/TapeEngine.hpp>
 #include <tapedb/TapeDbPackage.hpp>
+#include <tapedb/LicenseManager.hpp>
 #include <atomic>
 #include <memory>
 #include <vector>
@@ -100,6 +101,13 @@ public:
     float getThdPercent() const noexcept { return meterThdPercent_.load(std::memory_order_relaxed); }
     bool isPresetLoaded() const noexcept { return presetLoadedFlag_.load(std::memory_order_relaxed); }
 
+    tapedb::LicenseManager& getLicenseManager() noexcept { return licenseManager_; }
+    const tapedb::LicenseManager& getLicenseManager() const noexcept { return licenseManager_; }
+    juce::String getMachineCode() const { return juce::String(licenseManager_.getMachineCode()); }
+    juce::String getLastLicenseError() const { return lastLicenseError_; }
+    bool importLicenseFile(const juce::File& file, juce::String& outError);
+    static juce::File getTapeProfilesDirectory();
+
     // Parameter IDs
     static constexpr const char* kParamInputGain = "inputGain";
     static constexpr const char* kParamOutputGain = "outputGain";
@@ -191,6 +199,8 @@ private:
     std::atomic<bool> hostPlaying_{false};
     std::atomic<bool> hostRecording_{false};
 
+    tapedb::LicenseManager licenseManager_;
+    juce::String lastLicenseError_;
     tapedb::TapeEngine engine_;
     std::unique_ptr<tapedb::TapeDbPackage> currentPackage_;
     juce::String currentPresetPath_;

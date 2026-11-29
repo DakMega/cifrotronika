@@ -16,7 +16,7 @@ juce::File getDocumentsDir()
         if (dir.isDirectory())
             return dir;
     }
-    return juce::File("/Users/user/Documents");
+    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
 }
 
 juce::var readManifest(const juce::File& packageDir)

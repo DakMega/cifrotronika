@@ -100,3 +100,15 @@ core
 .agents/
 curation_studio/cache/
 dist/
+
+# --- Internal Licensing Docs, Private Scripts & Proprietary Profile Data ---
+LICENSING_INTERNAL.md
+build_windows_installer_remote.sh
+tests/scripts/run_tape_twin_loopback_suite.py
+*.tpdb
+*.tapedb/
+*.cifrolic
+machine.key
+challenge.bin
+clock.seal
+.env

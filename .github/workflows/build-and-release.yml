@@ -1,0 +1,264 @@
+name: Build & Release Installers
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Version string for manual builds (e.g. 1.0.0)"
+        required: false
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+env:
+  JUCE_GIT_URL: https://github.com/juce-framework/JUCE.git
+  JUCE_GIT_REF: master
+
+jobs:
+  # ============================================================================
+  # 1. macOS Universal 2 (arm64 + x86_64) -> .dmg + .zip
+  # ============================================================================
+  macos-universal:
+    name: macOS Universal (arm64 + x86_64)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${{ github.event.inputs.release_version || '1.0.0' }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Clone JUCE
+        run: git clone --depth 1 --branch "${{ env.JUCE_GIT_REF }}" "${{ env.JUCE_GIT_URL }}" "${{ runner.temp }}/JUCE"
+
+      - name: Configure & Build Universal 2
+        run: |
+          cmake -B build -S . \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="11.0" \
+            -DJUCE_DIR="${{ runner.temp }}/JUCE"
+          cmake --build build --config Release -j "$(sysctl -n hw.ncpu)"
+
+      - name: Run self-contained CTest suites
+        run: ctest --test-dir build -C Release -R "TapeDbPluginTests|TapeDbVst3HostTest" --output-on-failure
+
+      - name: Package macOS .dmg and .zip
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          ART="build/cifrotronika_artefacts/Release"
+          if [ ! -d "$ART" ]; then ART="build/cifrotronika_artefacts"; fi
+          mkdir -p dist staging/cifrotronika
+          cp -R "$ART/VST3/cifrotronika.vst3" staging/cifrotronika/
+          cp -R "$ART/Standalone/cifrotronika.app" staging/cifrotronika/
+          cp LICENSE LICENSES.md EULA.md DISCLAIMER.md staging/cifrotronika/
+          xattr -cr staging/cifrotronika/cifrotronika.vst3 staging/cifrotronika/cifrotronika.app || true
+          codesign --force --deep -s - staging/cifrotronika/cifrotronika.vst3
+          codesign --force --deep -s - staging/cifrotronika/cifrotronika.app
+          ln -s /Library/Audio/Plug-Ins/VST3 staging/cifrotronika/VST3_Folder
+          hdiutil create -volname "cifrotronika v$VER" -srcfolder staging/cifrotronika -ov -format UDZO "dist/cifrotronika-macOS-Universal-v${VER}.dmg"
+          (cd staging/cifrotronika && rm -f VST3_Folder && zip -r -y "../../dist/cifrotronika-macOS-Universal-v${VER}.zip" .)
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cifrotronika-macOS-Universal
+          path: dist/*
+
+  # ============================================================================
+  # 2. Windows x64 & ARM64 -> Inno Setup .exe + .zip
+  # ============================================================================
+  windows:
+    name: Windows (${{ matrix.arch }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            cmake_arch: x64
+            can_run_tests: true
+          - arch: arm64
+            cmake_arch: ARM64
+            can_run_tests: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${{ github.event.inputs.release_version || '1.0.0' }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Clone JUCE
+        shell: bash
+        run: git clone --depth 1 --branch "${{ env.JUCE_GIT_REF }}" "${{ env.JUCE_GIT_URL }}" "${{ runner.temp }}/JUCE"
+
+      - name: Configure & Build (${{ matrix.arch }})
+        run: |
+          cmake -B build -S . -G "Visual Studio 17 2022" -A ${{ matrix.cmake_arch }} -DJUCE_DIR="${{ runner.temp }}/JUCE"
+          cmake --build build --config Release -j 8
+
+      - name: Run self-contained CTest suites
+        if: matrix.can_run_tests
+        run: ctest --test-dir build -C Release -R "TapeDbPluginTests|TapeDbVst3HostTest" --output-on-failure
+
+      - name: Build Inno Setup Installer (.exe) & Portable ZIP
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          $arch = "${{ matrix.arch }}"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          # Compile Inno Setup installer
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" `
+            "/DARCH=$arch" `
+            "/DVERSION=$ver" `
+            "/DARTIFACTS_DIR=$PWD\build\cifrotronika_artefacts\Release" `
+            "/DREPO_ROOT=$PWD" `
+            "packaging\windows\cifrotronika.iss"
+
+          # Create portable ZIP
+          $stage = "staging\win-$arch"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Recurse "build\cifrotronika_artefacts\Release\VST3\cifrotronika.vst3" "$stage\"
+          Copy-Item "build\cifrotronika_artefacts\Release\Standalone\cifrotronika.exe" "$stage\"
+          Copy-Item LICENSE, LICENSES.md, EULA.md, DISCLAIMER.md "$stage\"
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist\cifrotronika-Windows-${arch}-v${ver}.zip" -Force
+
+      - name: Upload Windows (${{ matrix.arch }}) artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cifrotronika-Windows-${{ matrix.arch }}
+          path: dist/*
+
+  # ============================================================================
+  # 3. Linux x64 & ARM64 -> .deb + .tar.gz
+  # ============================================================================
+  linux:
+    name: Linux (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            deb_arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            deb_arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${{ github.event.inputs.release_version || '1.0.0' }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install JUCE Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake git pkg-config \
+            libasound2-dev libfreetype6-dev libfontconfig1-dev \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxcomposite-dev \
+            libgl1-mesa-dev libjack-jackd2-dev xvfb
+
+      - name: Clone JUCE
+        run: git clone --depth 1 --branch "${{ env.JUCE_GIT_REF }}" "${{ env.JUCE_GIT_URL }}" "${{ runner.temp }}/JUCE"
+
+      - name: Configure & Build
+        run: |
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DJUCE_DIR="${{ runner.temp }}/JUCE"
+          cmake --build build -j "$(nproc)"
+
+      - name: Run self-contained CTest suites
+        run: xvfb-run -a ctest --test-dir build -R "TapeDbPluginTests|TapeDbVst3HostTest" --output-on-failure
+
+      - name: Package Linux .deb and .tar.gz
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          ARCH="${{ matrix.arch }}"
+          DEB_ARCH="${{ matrix.deb_arch }}"
+          ART="build/cifrotronika_artefacts/Release"
+          if [ ! -d "$ART" ]; then ART="build/cifrotronika_artefacts"; fi
+
+          mkdir -p dist "staging/tar" "staging/deb/DEBIAN" \
+            "staging/deb/usr/lib/vst3" \
+            "staging/deb/usr/bin" \
+            "staging/deb/usr/share/doc/cifrotronika"
+
+          # Tarball staging
+          cp -R "$ART/VST3/cifrotronika.vst3" "staging/tar/"
+          cp "$ART/Standalone/cifrotronika" "staging/tar/"
+          cp LICENSE LICENSES.md EULA.md DISCLAIMER.md "staging/tar/"
+          tar -czf "dist/cifrotronika-Linux-${ARCH}-v${VER}.tar.gz" -C "staging/tar" .
+
+          # Debian .deb staging
+          cp -R "$ART/VST3/cifrotronika.vst3" "staging/deb/usr/lib/vst3/"
+          cp "$ART/Standalone/cifrotronika" "staging/deb/usr/bin/cifrotronika"
+          chmod 0755 "staging/deb/usr/bin/cifrotronika"
+          cp LICENSE LICENSES.md EULA.md DISCLAIMER.md "staging/deb/usr/share/doc/cifrotronika/"
+
+          cat > "staging/deb/DEBIAN/control" <<EOF
+          Package: cifrotronika
+          Version: ${VER}
+          Section: sound
+          Priority: optional
+          Architecture: ${DEB_ARCH}
+          Maintainer: DakMega <igoros7755@gmail.com>
+          Depends: libasound2t64 | libasound2, libfreetype6, libfontconfig1, libx11-6
+          Description: Digital Twin Analog Tape Machine VST3 & Standalone Plugin
+          EOF
+
+          dpkg-deb --build "staging/deb" "dist/cifrotronika-Linux-${ARCH}-v${VER}.deb"
+
+      - name: Upload Linux (${{ matrix.arch }}) artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cifrotronika-Linux-${{ matrix.arch }}
+          path: dist/*
+
+  # ============================================================================
+  # 4. Publish GitHub Release on v* tags
+  # ============================================================================
+  release:
+    name: Create GitHub Release
+    needs: [macos-universal, windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*

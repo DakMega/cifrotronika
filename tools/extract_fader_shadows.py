@@ -30,7 +30,7 @@ import cv2
 import numpy as np
 
 # Default file paths
-DEFAULT_WORKSPACE = "/Users/user/.gemini/antigravity/brain/e1fc3d72-78e8-4d24-a05e-81e7e4865b0b"
+DEFAULT_WORKSPACE = os.environ.get("CIFROTRONIKA_ASSET_WORKSPACE", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULT_FG = os.path.join(DEFAULT_WORKSPACE, "scratch/raw_panel_726.png")
 DEFAULT_BG = os.path.join(DEFAULT_WORKSPACE, "scratch/raw_panel_724.png")
 DEFAULT_CAP = os.path.join(DEFAULT_WORKSPACE, "report_assets/juce_fader_cap_master.png")

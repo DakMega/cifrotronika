@@ -420,11 +420,11 @@ int main(int argc, char* argv[])
     {
         formats.addFormat(std::make_unique<juce::VST3PluginFormat>());
         const juce::File bundle(argc > 1
-                                    ? argv[1]
-                                    : "/Users/user/cifrotronika/build/cifrotronika_artefacts/Release/VST3/cifrotronika.vst3");
+                                    ? juce::File(argv[1])
+                                    : juce::File::getCurrentWorkingDirectory().getChildFile("cifrotronika_artefacts/Release/VST3/cifrotronika.vst3"));
         const juce::File outputDirectory(argc > 2
-                                             ? argv[2]
-                                             : "/Users/user/cifrotronika/build/validation");
+                                             ? juce::File(argv[2])
+                                             : juce::File::getCurrentWorkingDirectory().getChildFile("validation"));
         std::cout << "VST3 bundle: " << bundle.getFullPathName() << '\n'
                   << "Output directory: " << outputDirectory.getFullPathName() << '\n';
         return runValidation(formats, bundle, outputDirectory);

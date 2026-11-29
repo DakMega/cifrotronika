@@ -7,13 +7,20 @@ UNIV_DIR="/tmp/build_universal"
 DEST_VST3="/Library/Audio/Plug-Ins/VST3/cifrotronika.vst3"
 NCPU=$(sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
+JUCE_ARG=""
+if [ -n "${JUCE_DIR:-}" ]; then
+    JUCE_ARG="-DJUCE_DIR=$JUCE_DIR"
+elif [ -d "$HOME/MixHelper/vst_src/JUCE" ]; then
+    JUCE_ARG="-DJUCE_DIR=$HOME/MixHelper/vst_src/JUCE"
+fi
+
 echo "==> [1/4] Building native targets & running tests..."
-cmake -B "$BUILD_DIR" -S "$REPO_DIR" -DCMAKE_BUILD_TYPE=Release
+cmake -B "$BUILD_DIR" -S "$REPO_DIR" -DCMAKE_BUILD_TYPE=Release $JUCE_ARG
 cmake --build "$BUILD_DIR" -j"$NCPU"
 ctest --test-dir "$BUILD_DIR" --output-on-failure
 
 echo "==> [2/4] Building Universal 2 VST3 (arm64 + x86_64)..."
-cmake -B "$UNIV_DIR" -S "$REPO_DIR" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+cmake -B "$UNIV_DIR" -S "$REPO_DIR" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" $JUCE_ARG
 cmake --build "$UNIV_DIR" --target cifrotronika_VST3 --config Release -j"$NCPU"
 
 echo "==> [3/4] Removing legacy TapeDbVst and installing cifrotronika to $DEST_VST3..."

@@ -68,8 +68,9 @@ def copy_volterra_assets(src_dir, dest_dir):
     return copied
 
 def main():
-    src_docs = "/Users/user/Documents"
-    dist_dir = "/Users/user/tapedb-vst/dist/TapeDbVst-Windows-x64"
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src_docs = os.path.expanduser("~/Documents")
+    dist_dir = os.path.join(repo_root, "dist", "TapeDbVst-Windows-x64")
     presets_dest = os.path.join(dist_dir, "Presets")
 
     if os.path.exists(presets_dest):

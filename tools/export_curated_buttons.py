@@ -11,7 +11,7 @@ import json
 import cv2
 import numpy as np
 
-WORKSPACE = "/Users/user/tapedb-vst"
+WORKSPACE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_FILE = os.path.join(WORKSPACE, "curation_studio/curation_project.json")
 PREVIEWS_DIR = os.path.join(WORKSPACE, "curation_studio/cache/previews")
 ASSETS_DIR = os.path.join(WORKSPACE, "demo_web/assets")

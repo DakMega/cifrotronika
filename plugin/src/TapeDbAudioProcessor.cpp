@@ -721,15 +721,55 @@ juce::AudioProcessorEditor* TapeDbAudioProcessor::createEditor()
     return new TapeDbAudioProcessorEditor(*this);
 }
 
+juce::File TapeDbAudioProcessor::getTapeProfilesDirectory()
+{
+    auto dir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
+                   .getChildFile("cifrotronika")
+                   .getChildFile("TapeProfiles");
+    if (!dir.exists())
+        dir.createDirectory();
+    return dir;
+}
+
+bool TapeDbAudioProcessor::importLicenseFile(const juce::File& file, juce::String& outError)
+{
+    std::string err;
+    const bool ok = licenseManager_.importLicenseFile(file, err);
+    if (!ok)
+        outError = juce::String(err);
+    else
+        lastLicenseError_.clear();
+    return ok;
+}
+
 bool TapeDbAudioProcessor::loadPresetFromDirectory(const juce::File& dir)
 {
-    if (!dir.isDirectory())
+    const bool isTpdbFile = dir.existsAsFile() && dir.hasFileExtension("tpdb");
+    if (!dir.isDirectory() && !isTpdbFile)
         return false;
+
+    lastLicenseError_.clear();
 
     try
     {
-        // 1. Parse and validate .tapedb bundle (happens safely on message thread)
-        auto newPackage = tapedb::TapeDbPackage::loadFromDirectory(dir);
+        // 1. Parse and validate .tapedb bundle or encrypted .tpdb container (message thread)
+        std::unique_ptr<tapedb::TapeDbPackage> newPackage;
+        if (isTpdbFile)
+        {
+            std::string licErr;
+            if (!licenseManager_.importEmbeddedLicenseFromTpdb(dir, licErr))
+            {
+                const auto hdr = tapedb::LicenseManager::inspectTpdbHeader(dir);
+                if (!hdr.valid || !licenseManager_.isProfileUnlocked(hdr.profileId))
+                    licenseManager_.reloadLicenses();
+            }
+            newPackage = tapedb::TapeDbPackage::loadFromTpdb(dir, licenseManager_);
+        }
+        else
+        {
+            newPackage = tapedb::TapeDbPackage::loadFromDirectory(dir);
+        }
+
         if (newPackage == nullptr)
             return false;
 
@@ -772,7 +812,8 @@ bool TapeDbAudioProcessor::loadPresetFromDirectory(const juce::File& dir)
     }
     catch (const std::exception& e)
     {
-        juce::Logger::writeToLog("TapeDbAudioProcessor::loadPresetFromDirectory failed: " + juce::String(e.what()));
+        lastLicenseError_ = juce::String(e.what());
+        juce::Logger::writeToLog("TapeDbAudioProcessor::loadPresetFromDirectory failed: " + lastLicenseError_);
         return false;
     }
 }
@@ -782,32 +823,30 @@ juce::Array<juce::File> TapeDbAudioProcessor::getDiscoveredPresets() const
     juce::Array<juce::File> results;
     juce::Array<juce::File> searchDirs;
 
+    // 0. Dedicated industry-standard Documents/cifrotronika/TapeProfiles folder
+    searchDirs.add(getTapeProfilesDirectory());
+
     // 1. Common system presets directory:
     // Windows: C:\ProgramData\...\Presets
     // macOS: /Library/Application Support/...\Presets
     searchDirs.add(juce::File::getSpecialLocation(juce::File::commonApplicationDataDirectory)
+                       .getChildFile("DakMega").getChildFile("cifrotronika").getChildFile("TapeProfiles"));
+    searchDirs.add(juce::File::getSpecialLocation(juce::File::commonApplicationDataDirectory)
                        .getChildFile("DakMega").getChildFile("cifrotronika").getChildFile("Presets"));
     searchDirs.add(juce::File::getSpecialLocation(juce::File::commonApplicationDataDirectory)
                        .getChildFile("cifrotronika").getChildFile("Presets"));
-    searchDirs.add(juce::File::getSpecialLocation(juce::File::commonApplicationDataDirectory)
-                       .getChildFile("TapeDb").getChildFile("Presets"));
 
     // 2. User AppData presets directory:
     searchDirs.add(juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+                       .getChildFile("DakMega").getChildFile("cifrotronika").getChildFile("TapeProfiles"));
+    searchDirs.add(juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
                        .getChildFile("DakMega").getChildFile("cifrotronika").getChildFile("Presets"));
     searchDirs.add(juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
                        .getChildFile("cifrotronika").getChildFile("Presets"));
-    searchDirs.add(juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-                       .getChildFile("TapeDb").getChildFile("Presets"));
 
-    // 3. User Documents preset directories and Documents root
+    // 3. User Documents preset directories
     searchDirs.add(juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
                        .getChildFile("cifrotronika").getChildFile("Presets"));
-    searchDirs.add(juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
-                       .getChildFile("TapeDb").getChildFile("Presets"));
-    searchDirs.add(juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
-                       .getChildFile("TapeDb"));
-    searchDirs.add(juce::File::getSpecialLocation(juce::File::userDocumentsDirectory));
 
     // 4. Plugin directory / Presets
     searchDirs.add(juce::File::getSpecialLocation(juce::File::currentExecutableFile)
@@ -835,6 +874,29 @@ juce::Array<juce::File> TapeDbAudioProcessor::getDiscoveredPresets() const
                     if (!alreadyFound)
                     {
                         results.add(d);
+                    }
+                }
+            }
+
+            auto childTpdb = dir.findChildFiles(juce::File::findFiles, false, "*.tpdb");
+            for (const auto& f : childTpdb)
+            {
+                const auto hdr = tapedb::LicenseManager::inspectTpdbHeader(f);
+                if (hdr.valid)
+                {
+                    bool alreadyFound = false;
+                    for (const auto& existing : results)
+                    {
+                        if (existing.getFullPathName() == f.getFullPathName() ||
+                            existing.getFileName() == f.getFileName())
+                        {
+                            alreadyFound = true;
+                            break;
+                        }
+                    }
+                    if (!alreadyFound)
+                    {
+                        results.add(f);
                     }
                 }
             }

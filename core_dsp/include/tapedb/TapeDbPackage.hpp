@@ -13,6 +13,8 @@
 namespace tapedb
 {
 
+class LicenseManager;
+
 /**
  * @brief Metadata describing the captured analog tape machine and tape formulation.
  */
@@ -348,6 +350,20 @@ public:
      *         or any essential file is missing or corrupted.
      */
     static std::unique_ptr<TapeDbPackage> loadFromDirectory(const juce::File& packageDir);
+
+    /**
+     * @brief Loads and decrypts a protected .tpdb container strictly in RAM.
+     */
+    static std::unique_ptr<TapeDbPackage> loadFromTpdb(const juce::File& tpdbFile,
+                                                       const LicenseManager& licenseManager);
+
+    /**
+     * @brief Loads a TapeDbPackage from an in-memory ZIP archive (used by .tpdb).
+     */
+    static std::unique_ptr<TapeDbPackage> loadFromZipMemory(const juce::MemoryBlock& zipBytes,
+                                                            const juce::File& sourceFile);
+
+    friend struct PackageLoader;
 
     // Getters mandated by PROJECT.md interface contract
     const DeviceProfile& getProfile() const noexcept { return profile; }

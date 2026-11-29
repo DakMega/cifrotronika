@@ -590,8 +590,11 @@ TEST_CASE(AdversarialParameterSwitching, Wallace_RapidSampleRateSwitching)
 
 TEST_CASE(AdversarialBinaryTamper, Saturation3d_Reject_CorruptedData)
 {
-    const std::filesystem::path srcDir = "/Users/user/Documents/Fostex_R8_Ampex_457_156789.tapedb";
-    const std::filesystem::path tempDir = "/Users/user/.gemini/antigravity/scratch/tapedb_adversarial/tamper_test.tapedb";
+    const std::filesystem::path baseDir = std::getenv("TAPEDB_TEST_DIR")
+        ? std::filesystem::path(std::getenv("TAPEDB_TEST_DIR"))
+        : std::filesystem::path(juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getFullPathName().toStdString());
+    const std::filesystem::path srcDir = baseDir / "Fostex_R8_Ampex_457_156789.tapedb";
+    const std::filesystem::path tempDir = std::filesystem::temp_directory_path() / "tapedb_adversarial" / "tamper_test.tapedb";
 
     // Setup scratch directory
     std::filesystem::remove_all(tempDir);
