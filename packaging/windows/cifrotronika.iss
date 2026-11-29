@@ -78,10 +78,8 @@ begin
     Exit;
 
   IsRus := (ActiveLanguage = 'russian');
-  Form := CreateCustomForm();
+  Form := CreateCustomForm(ScaleX(400), ScaleY(104), False, False);
   try
-    Form.ClientWidth := ScaleX(400);
-    Form.ClientHeight := ScaleY(104);
     Form.Position := poScreenCenter;
     if IsRus then
       Form.Caption := 'Удаление cifrotronika — данные пользователя'
