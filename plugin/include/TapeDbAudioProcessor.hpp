@@ -119,7 +119,13 @@ public:
     static constexpr const char* kParamPreciseSimulation = "preciseSimulation";
     static constexpr const char* kParamFlattestLinear = "flattestLinear";
 
-    void setUserAdjustingOutputGain(bool adjusting) noexcept { userAdjustingOutputGain_.store(adjusting, std::memory_order_relaxed); }
+    void setUserAdjustingInputGain(bool adjusting) noexcept { userAdjustingInputGain_.store(adjusting, std::memory_order_relaxed); }
+    void setUserAdjustingOutputGain(bool adjusting) noexcept
+    {
+        userAdjustingOutputGain_.store(adjusting, std::memory_order_relaxed);
+        if (adjusting)
+            recentProgrammaticOutputCount_.store(0u, std::memory_order_relaxed);
+    }
 
 private:
     struct ProcessingMode
@@ -172,9 +178,11 @@ private:
     bool restoringState_{false};
     std::atomic<bool> gainMatchActive_{false};
     std::atomic<float> gainMatchBaselineDb_{0.0f};
+    std::atomic<bool> userAdjustingInputGain_{false};
     std::atomic<bool> userAdjustingOutputGain_{false};
-    std::atomic<bool> hasProgrammaticOutputDb_{false};
-    std::atomic<float> lastProgrammaticOutputDb_{0.0f};
+    std::array<std::atomic<float>, 8> recentProgrammaticOutputDbs_{};
+    std::atomic<uint32_t> recentProgrammaticOutputHead_{0};
+    std::atomic<uint32_t> recentProgrammaticOutputCount_{0};
     std::atomic<bool> pendingGainMatchNotifyInput_{false};
     std::atomic<bool> pendingGainMatchNotifyOutput_{false};
     std::atomic<float> tapeSpeedIps_{0.0f};

@@ -1413,6 +1413,8 @@ TapeDbAudioProcessorEditor::TapeDbAudioProcessorEditor(TapeDbAudioProcessor& own
 
     inputGainAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
         processorRef.getAPVTS(), TapeDbAudioProcessor::kParamInputGain, *inputGainSlider_);
+    inputGainSlider_->onDragStart = [this] { processorRef.setUserAdjustingInputGain(true); };
+    inputGainSlider_->onDragEnd = [this] { processorRef.setUserAdjustingInputGain(false); };
     outputGainAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
         processorRef.getAPVTS(), TapeDbAudioProcessor::kParamOutputGain, *outputGainSlider_);
     outputGainSlider_->onDragStart = [this] { processorRef.setUserAdjustingOutputGain(true); };
@@ -2156,6 +2158,7 @@ void TapeDbAudioProcessorEditor::updateMeters(float dt)
         std::abs(displayedOutVuL_ - prevOutVuL) > 0.005f ||
         std::abs(displayedOutVuR_ - prevOutVuR) > 0.005f;
     const bool thdChanged = std::abs(displayedThd_ - prevThd) > 0.01f;
+    const bool molChanged = (displayedThd_ >= 3.0f) != (prevThd >= 3.0f);
     const bool clipChanged = (inputClipHoldL_ > 0.0f) != prevClipL || (inputClipHoldR_ > 0.0f) != prevClipR;
 
     if (mainMetersChanged || thdChanged)
@@ -2164,6 +2167,8 @@ void TapeDbAudioProcessorEditor::updateMeters(float dt)
         mainOled_->repaint();
     if (thdChanged)
         thdOled_->repaint();
+    if (molChanged || thdChanged)
+        chassis_->repaint(juce::Rectangle<int>(874, 321, 66, 50));
     if (clipChanged)
         clipBezel_->repaint();
 }

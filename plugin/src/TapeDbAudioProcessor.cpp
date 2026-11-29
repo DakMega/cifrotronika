@@ -343,8 +343,12 @@ void TapeDbAudioProcessor::compensateGainMatch(const juce::String& changedParame
         const float targetNorm = outputParameter->convertTo0to1(target);
 
         juce::ScopedValueSetter<bool> guard(updatingGainMatchParameters_, true);
-        lastProgrammaticOutputDb_.store(target, std::memory_order_relaxed);
-        hasProgrammaticOutputDb_.store(true, std::memory_order_relaxed);
+        const uint32_t head = recentProgrammaticOutputHead_.load(std::memory_order_relaxed);
+        recentProgrammaticOutputDbs_[head % 8u].store(target, std::memory_order_relaxed);
+        recentProgrammaticOutputHead_.store((head + 1u) % 8u, std::memory_order_relaxed);
+        const uint32_t count = recentProgrammaticOutputCount_.load(std::memory_order_relaxed);
+        if (count < 8u)
+            recentProgrammaticOutputCount_.store(count + 1u, std::memory_order_relaxed);
 
         const bool isMessageThread =
             juce::MessageManager::getInstanceWithoutCreating() != nullptr
@@ -363,17 +367,23 @@ void TapeDbAudioProcessor::compensateGainMatch(const juce::String& changedParame
     }
     else if (changedParameterID == kParamOutputGain)
     {
-        // Ignore host echoes of our own Gain Match Output updates
+        // Ignore delayed host echoes of our own Gain Match Output updates
         // while Input is driving Output, unless the user is directly adjusting Output
         // or the host/test explicitly moved Output to a different value.
-        if (!userAdjustingOutputGain_.load(std::memory_order_relaxed)
-            && hasProgrammaticOutputDb_.load(std::memory_order_relaxed)
-            && std::abs(newValue - lastProgrammaticOutputDb_.load(std::memory_order_relaxed)) < 0.05f)
+        if (!userAdjustingOutputGain_.load(std::memory_order_relaxed))
         {
-            return;
+            if (userAdjustingInputGain_.load(std::memory_order_relaxed))
+                return;
+
+            const uint32_t count = std::min<uint32_t>(recentProgrammaticOutputCount_.load(std::memory_order_relaxed), 8u);
+            for (uint32_t i = 0; i < count; ++i)
+            {
+                if (std::abs(newValue - recentProgrammaticOutputDbs_[i].load(std::memory_order_relaxed)) < 0.05f)
+                    return;
+            }
         }
 
-        hasProgrammaticOutputDb_.store(false, std::memory_order_relaxed);
+        recentProgrammaticOutputCount_.store(0u, std::memory_order_relaxed);
 
         // Web-stand Gain Match semantics: adjusting Output never moves Input,
         // and updates the preserved gain-match balance so subsequent Input turns
