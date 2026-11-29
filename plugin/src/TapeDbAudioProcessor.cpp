@@ -311,6 +311,28 @@ void TapeDbAudioProcessor::applyProfileParameters(int profileIndex)
     }
 }
 
+void TapeDbAudioProcessor::setUserAdjustingInputGain(bool adjusting) noexcept
+{
+    userAdjustingInputGain_.store(adjusting, std::memory_order_relaxed);
+    auto* outputParameter = apvts_.getParameter(kParamOutputGain);
+    if (outputParameter == nullptr)
+        return;
+
+    if (adjusting)
+    {
+        if (gainMatchActive_.load(std::memory_order_relaxed)
+            && !outputGestureActiveFromInput_.exchange(true, std::memory_order_acq_rel))
+        {
+            outputParameter->beginChangeGesture();
+        }
+    }
+    else
+    {
+        if (outputGestureActiveFromInput_.exchange(false, std::memory_order_acq_rel))
+            outputParameter->endChangeGesture();
+    }
+}
+
 void TapeDbAudioProcessor::setGainMatchActive(bool enabled) noexcept
 {
     gainMatchActive_.store(enabled, std::memory_order_relaxed);
@@ -343,22 +365,32 @@ void TapeDbAudioProcessor::compensateGainMatch(const juce::String& changedParame
         const float targetNorm = outputParameter->convertTo0to1(target);
 
         juce::ScopedValueSetter<bool> guard(updatingGainMatchParameters_, true);
-        const uint32_t head = recentProgrammaticOutputHead_.load(std::memory_order_relaxed);
-        recentProgrammaticOutputDbs_[head % 8u].store(target, std::memory_order_relaxed);
-        recentProgrammaticOutputHead_.store((head + 1u) % 8u, std::memory_order_relaxed);
-        const uint32_t count = recentProgrammaticOutputCount_.load(std::memory_order_relaxed);
-        if (count < 8u)
-            recentProgrammaticOutputCount_.store(count + 1u, std::memory_order_relaxed);
+        const double nowMs = juce::Time::getMillisecondCounterHiRes();
+        if (!hasProgrammaticOutputWindow_.exchange(true, std::memory_order_relaxed)
+            || (nowMs - lastProgrammaticOutputTimeMs_.load(std::memory_order_relaxed)) > 400.0)
+        {
+            programmaticOutputMinDb_.store(target, std::memory_order_relaxed);
+            programmaticOutputMaxDb_.store(target, std::memory_order_relaxed);
+        }
+        else
+        {
+            programmaticOutputMinDb_.store(std::min(programmaticOutputMinDb_.load(std::memory_order_relaxed), target),
+                                           std::memory_order_relaxed);
+            programmaticOutputMaxDb_.store(std::max(programmaticOutputMaxDb_.load(std::memory_order_relaxed), target),
+                                           std::memory_order_relaxed);
+        }
+        lastProgrammaticOutputTimeMs_.store(nowMs, std::memory_order_relaxed);
 
-        const bool isMessageThread =
-            juce::MessageManager::getInstanceWithoutCreating() != nullptr
+        const bool manageGestureHere =
+            !outputGestureActiveFromInput_.load(std::memory_order_relaxed)
+            && juce::MessageManager::getInstanceWithoutCreating() != nullptr
             && juce::MessageManager::getInstanceWithoutCreating()->isThisTheMessageThread();
-        if (isMessageThread)
+        if (manageGestureHere)
             outputParameter->beginChangeGesture();
 
         outputParameter->setValueNotifyingHost(targetNorm);
 
-        if (isMessageThread)
+        if (manageGestureHere)
             outputParameter->endChangeGesture();
 
         pendingGainMatchNotifyOutput_.store(true, std::memory_order_release);
@@ -369,21 +401,24 @@ void TapeDbAudioProcessor::compensateGainMatch(const juce::String& changedParame
     {
         // Ignore delayed host echoes of our own Gain Match Output updates
         // while Input is driving Output, unless the user is directly adjusting Output
-        // or the host/test explicitly moved Output to a different value.
+        // or the host/test explicitly moved Output outside the recent programmatic range.
         if (!userAdjustingOutputGain_.load(std::memory_order_relaxed))
         {
             if (userAdjustingInputGain_.load(std::memory_order_relaxed))
                 return;
 
-            const uint32_t count = std::min<uint32_t>(recentProgrammaticOutputCount_.load(std::memory_order_relaxed), 8u);
-            for (uint32_t i = 0; i < count; ++i)
+            if (hasProgrammaticOutputWindow_.load(std::memory_order_relaxed))
             {
-                if (std::abs(newValue - recentProgrammaticOutputDbs_[i].load(std::memory_order_relaxed)) < 0.05f)
+                const double elapsedMs = juce::Time::getMillisecondCounterHiRes()
+                                       - lastProgrammaticOutputTimeMs_.load(std::memory_order_relaxed);
+                const float minDb = programmaticOutputMinDb_.load(std::memory_order_relaxed);
+                const float maxDb = programmaticOutputMaxDb_.load(std::memory_order_relaxed);
+                if (elapsedMs >= 0.0 && elapsedMs <= 400.0 && newValue >= minDb - 0.1f && newValue <= maxDb + 0.1f)
                     return;
             }
         }
 
-        recentProgrammaticOutputCount_.store(0u, std::memory_order_relaxed);
+        hasProgrammaticOutputWindow_.store(false, std::memory_order_relaxed);
 
         // Web-stand Gain Match semantics: adjusting Output never moves Input,
         // and updates the preserved gain-match balance so subsequent Input turns
