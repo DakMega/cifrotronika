@@ -26,12 +26,18 @@
 
 ## Documentation
 
+<p align="center">
+  <img src="docs/assets/ui_en.jpg" alt="cifrotronika (Цифротроника) — Magnetic Tape Profiler VST3 UI" width="820" />
+</p>
+
 ### Navigation
 - [Overview & Distribution Model](#en-overview)
 - [Key Features & DSP Architecture](#en-features)
 - [Tape Profile Databases (`.tpdb`) & Activation](#en-profiles)
 - [Pre-Built Installers (CI/CD)](#en-installers)
 - [Building from Source](#en-build)
+- [User Manual](#en-manual)
+- [FAQ](#en-faq)
 - [Repository Structure](#en-structure)
 - [Legal, Licensing & Contributing](#en-legal)
 
@@ -208,6 +214,45 @@ cifrotronika/
 
 ---
 
+<a id="en-manual"></a>
+
+### User Manual
+
+1. **Tape Profile & Calibration (`0 VU`):** Select a `.tpdb` profile using the dropdown or `<` / `>` buttons. The info line below displays the tape speed (cm/s & ips), equalization standard (NAB / IEC), and calibrated `0 VU` reference level in dBFS.
+2. **Engine Mode:** Switch between **Precise Simulation** (full nonlinear Volterra/hysteresis & head-loss model) and lightweight mode.
+3. **Record Level & Metering:**
+   - **DRIVE / IN:** Controls input drive into the record amplifier and magnetic tape.
+   - **MATCH:** Automatically compensates output gain when adjusting `DRIVE / IN` so you can audition saturation at matched loudness.
+   - **OUTPUT & DRY/WET:** Final output trim and parallel wet/dry blend.
+   - **VU (ANSI C16.5) & THD / MOL:** Real-time ballistic VU metering and total harmonic distortion readout with the `3% MOL` (Maximum Output Level) threshold indicator.
+4. **Reproduce Path:** Independent switches and depth knobs for **Wow & Flutter** (transport speed modulation) and **Tape Noise** (bias/tape hiss floor).
+5. **Advanced DSP Panel (Gear Icon):**
+   - **Head Azimuth Skew:** Inter-channel high-frequency phase drift.
+   - **Phase Dispersion:** All-pass head bump and phase smear modeling.
+   - **Slew Rate Limiter:** High-frequency self-erasure transient cap.
+   - **DAW Transport Sync:** Locks wow & flutter phase to host playback position.
+   - **Fixed Latency (PDC):** Constant oversampling delay for seamless DAW plugin delay compensation.
+   - **Flattest Linear:** Symmetric mastering curve mode.
+
+[⬆️ Top](#top)
+
+---
+
+<a id="en-faq"></a>
+
+### FAQ
+
+- **How does `cifrotronika` differ from standard tape saturators?**  
+  Instead of a single static waveshaper (`tanh`), `cifrotronika` builds a **Digital Twin** from hardware measurements of real reel-to-reel and cassette decks — combining multi-level nonlinear kernels (Volterra/hysteresis), frequency-dependent self-erasure, and head phase dispersion.
+- **Why is the plugin free (GPLv3) while `.tpdb` packs are distributed separately?**  
+  All plugin source code and binaries are 100% free and open-source under GNU GPLv3. `.tpdb` profiles are hardware measurement datasets (two free demo profiles are bundled out of the box; additional studio packs are distributed separately).
+- **Which formats and operating systems are supported?**  
+  VST3 and Standalone for **macOS** (Universal `arm64` + `x86_64`), **Windows** (`x64` & `ARM64`), and **Linux** (`x64` & `ARM64`).
+
+[⬆️ Top](#top)
+
+---
+
 <a id="en-legal"></a>
 
 ### Legal, Licensing & Contributing
@@ -227,12 +272,18 @@ cifrotronika/
 
 ## Документация
 
+<p align="center">
+  <img src="docs/assets/ui_ru.jpg" alt="cifrotronika (Цифротроника-004) — интерфейс VST3-плагина" width="820" />
+</p>
+
 ### Навигация
 - [Обзор и модель распространения](#ru-overview)
 - [Ключевые возможности и DSP-архитектура](#ru-features)
 - [Базы профилей плёнки (`.tpdb`) и активация](#ru-profiles)
 - [Готовые установщики (CI/CD)](#ru-installers)
 - [Сборка из исходников](#ru-build)
+- [Руководство пользователя](#ru-manual)
+- [Частые вопросы (FAQ)](#ru-faq)
 - [Структура репозитория](#ru-structure)
 - [Правовая информация, лицензии и участие](#ru-legal)
 
@@ -404,6 +455,45 @@ cifrotronika/
 ├── DISCLAIMER.md           # Уведомление «AS-IS», безопасность слуха и товарные знаки
 └── SECURITY.md             # Политика приватного сообщения об уязвимостях
 ```
+
+[⬆️ Наверх](#top)
+
+---
+
+<a id="ru-manual"></a>
+
+### Руководство пользователя
+
+1. **Профиль ленты и калибровка (`0 VU`):** Выберите `.tpdb` профиль из списка или кнопками `<` / `>`. В строке ниже отображаются скорость ленты (см/с и ips), стандарт коррекции (NAB / IEC) и калибровочный уровень `0 VU` в dBFS.
+2. **Режим тракта:** Переключение между **Точной моделью** (полная нелинейная модель на базе ядер Вольтерры/гистерезиса и потерь головки) и облегчённым режимом.
+3. **Уровень записи и индикация:**
+   - **ВХОД (DRIVE / IN):** Уровень раскачки входного усилителя записи и магнитной ленты.
+   - **СВЯЗЬ (MATCH):** Автоматическая компенсация выходной громкости при изменении `ВХОД` для честного сравнения без скачков уровня.
+   - **ВЫХОД и МИКС (OUTPUT / DRY/WET):** Выходной уровень и параллельное подмешивание чистого сигнала.
+   - **VU (ANSI C16.5) и КНИ / MOL:** Баллистический VU-метр и индикатор коэффициента нелинейных искажений с порогом `3% MOL` (Maximum Output Level).
+4. **Тракт воспроизведения:** Независимое включение и глубина **Детонации (Wow & Flutter)** и **Шума ленты**.
+5. **Панель Advanced DSP (кнопка шестерёнки):**
+   - **Head Azimuth Skew:** Межканальный фазовый сдвиг на высоких частотах.
+   - **Phase Dispersion:** Фазовая дисперсия и head bump.
+   - **Slew Rate Limiter:** Ограничение скорости нарастания (ВЧ-саморазмагничивание ленты).
+   - **DAW Transport Sync:** Привязка фазы детонации к транспорту DAW.
+   - **Fixed Latency (PDC):** Фиксированная задержка передискретизации для корректной компенсации задержки (PDC) в DAW.
+   - **Flattest Linear:** Симметричная мастеринг-кривая.
+
+[⬆️ Наверх](#top)
+
+---
+
+<a id="ru-faq"></a>
+
+### Частые вопросы (FAQ)
+
+- **Чем `cifrotronika` (Цифротроника) отличается от обычных сатураторов?**  
+  В основе лежит не одна статическая кривая (`tanh`), а **цифровой двойник (Digital Twin)** реальных катушечных и кассетных дек на базе аппаратных замеров: многоуровневая нелинейность (ядра Вольтерры / гистерезис), частотно-зависимое саморазмагничивание и фазовая дисперсия магнитных головок.
+- **Почему плагин бесплатный (GPLv3), а базы `.tpdb` распространяются отдельно?**  
+  Весь исходный код и бинарники плагина полностью открыты под лицензией GNU GPLv3. Профили `.tpdb` — это датасеты реальных аппаратных замеров (две демонстрационные базы уже вшиты в установщик бесплатно, остальные можно получить отдельно).
+- **Какие форматы и ОС поддерживаются?**  
+  VST3 и Standalone для **macOS** (Universal `arm64` + `x86_64`), **Windows** (`x64` и `ARM64`) и **Linux** (`x64` и `ARM64`).
 
 [⬆️ Наверх](#top)
 
