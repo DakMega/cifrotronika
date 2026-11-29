@@ -703,8 +703,56 @@ TpdbHeaderInfo LicenseManager::inspectTpdbHeader(const juce::File& tpdbFile)
     info.tapeFormulation = hdr.getProperty("tape_formulation", "").toString().toStdString();
     info.tapeSpeedIps = static_cast<double>(hdr.getProperty("tape_speed_ips", 15.0));
     info.eqStandard = hdr.getProperty("eq_standard", "NAB").toString().toStdString();
+    info.isFree = static_cast<bool>(hdr.getProperty("free", false));
     info.valid = !info.profileId.empty();
     return info;
+}
+
+bool LicenseManager::extractFreeTpdbToZipMemory(const juce::File& tpdbFile,
+                                               juce::MemoryBlock& outZipBytes,
+                                               std::string& outError)
+{
+    juce::MemoryBlock rawFile;
+    if (!tpdbFile.loadFileAsData(rawFile))
+    {
+        outError = "Failed to read .tpdb file.";
+        return false;
+    }
+
+    const size_t totalSize = rawFile.getSize();
+    if (totalSize < 14)
+    {
+        outError = "Corrupted or truncated .tpdb file.";
+        return false;
+    }
+
+    const uint8_t* ptr = static_cast<const uint8_t*>(rawFile.getData());
+    if (std::memcmp(ptr, "TPDB", 4) != 0 || readUint16LE(ptr + 4) != 1)
+    {
+        outError = "Invalid .tpdb header magic or version.";
+        return false;
+    }
+
+    const uint32_t headerLen = readUint32LE(ptr + 6);
+    const size_t prefixSize = 10 + static_cast<size_t>(headerLen);
+    if (headerLen == 0 || prefixSize >= totalSize)
+    {
+        outError = "Invalid .tpdb header length.";
+        return false;
+    }
+
+    const auto hdrStr = juce::String::fromUTF8(reinterpret_cast<const char*>(ptr + 10), static_cast<int>(headerLen));
+    const auto hdr = juce::JSON::parse(hdrStr);
+    if (!hdr.isObject() || !static_cast<bool>(hdr.getProperty("free", false)))
+    {
+        outError = "Profile is not a free/open .tpdb package.";
+        return false;
+    }
+
+    const size_t zipLen = totalSize - prefixSize;
+    outZipBytes.setSize(zipLen, false);
+    std::memcpy(outZipBytes.getData(), ptr + prefixSize, zipLen);
+    return true;
 }
 
 bool LicenseManager::decryptTpdbToZipMemory(const juce::File& tpdbFile,

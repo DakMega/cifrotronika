@@ -15,6 +15,7 @@ namespace tapedb
 struct TpdbHeaderInfo
 {
     bool valid{false};
+    bool isFree{false};
     std::string profileId;
     std::string displayName;
     std::string machineName;
@@ -68,6 +69,11 @@ public:
                                        const std::array<uint8_t, 32>& profileKey,
                                        juce::MemoryBlock& outZipBytes,
                                        std::string& outError);
+
+    // Extracts an unencrypted free/demo .tpdb file ("free": true) into an in-memory ZIP buffer.
+    static bool extractFreeTpdbToZipMemory(const juce::File& tpdbFile,
+                                           juce::MemoryBlock& outZipBytes,
+                                           std::string& outError);
 
 private:
     bool loadOrCreateMachineKeypair();

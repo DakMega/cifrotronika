@@ -33,19 +33,22 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Types]
-Name: "full"; Description: "Full installation (VST3 Plugin + Standalone App)"
-Name: "vst3"; Description: "VST3 Plugin only"
+Name: "full"; Description: "Full installation (VST3 Plugin + Standalone App + Free TDK Demo Profiles)"
+Name: "vst3"; Description: "VST3 Plugin + Free TDK Demo Profiles"
 Name: "custom"; Description: "Custom installation"; Flags: iscustom
 
 [Components]
 Name: "vst3"; Description: "cifrotronika VST3 Plugin"; Types: full vst3 custom
 Name: "standalone"; Description: "cifrotronika Standalone Application"; Types: full custom
+Name: "profiles"; Description: "Free Demo Tape Profiles (Elektronika-004 TDK LX & Technics RS-4 TDK-FE)"; Types: full vst3 custom
 
 [Files]
 ; VST3 Bundle
 Source: "{#ARTIFACTS_DIR}\VST3\cifrotronika.vst3\*"; DestDir: "{commoncf64}\VST3\cifrotronika.vst3"; Components: vst3; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Standalone Executable
 Source: "{#ARTIFACTS_DIR}\Standalone\cifrotronika.exe"; DestDir: "{app}"; Components: standalone; Flags: ignoreversion
+; Free Demo .tpdb Tape Profiles
+Source: "{#REPO_ROOT}\packaging\demo_profiles\*.tpdb"; DestDir: "{commonappdata}\DakMega\cifrotronika\TapeProfiles"; Components: profiles; Flags: ignoreversion
 ; Legal & Licensing Documents
 Source: "{#REPO_ROOT}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#REPO_ROOT}\LICENSES.md"; DestDir: "{app}"; Flags: ignoreversion

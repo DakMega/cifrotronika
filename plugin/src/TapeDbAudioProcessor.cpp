@@ -52,14 +52,30 @@ TapeDbAudioProcessor::TapeDbAudioProcessor()
     auto discovered = getDiscoveredPresets();
     if (!discovered.isEmpty())
     {
-        // Try to load Fostex R8 by default, or the first available preset
+        // Try to load Elektronika + TDK by default, then any TDK, or the first available preset
         int defaultIdx = 0;
+        bool matchedElektronikaTdk = false;
         for (int i = 0; i < discovered.size(); ++i)
         {
-            if (discovered[i].getFileName().containsIgnoreCase("Fostex"))
+            const auto name = discovered[i].getFileName();
+            const bool isElektronika = name.containsIgnoreCase("Elektronika") || name.contains("Электроника");
+            const bool isTdk = name.containsIgnoreCase("TDK");
+            if (isElektronika && isTdk)
             {
                 defaultIdx = i;
+                matchedElektronikaTdk = true;
                 break;
+            }
+        }
+        if (!matchedElektronikaTdk)
+        {
+            for (int i = 0; i < discovered.size(); ++i)
+            {
+                if (discovered[i].getFileName().containsIgnoreCase("TDK"))
+                {
+                    defaultIdx = i;
+                    break;
+                }
             }
         }
         loadPresetFromDirectory(discovered[defaultIdx]);
@@ -835,6 +851,9 @@ juce::Array<juce::File> TapeDbAudioProcessor::getDiscoveredPresets() const
                        .getChildFile("DakMega").getChildFile("cifrotronika").getChildFile("Presets"));
     searchDirs.add(juce::File::getSpecialLocation(juce::File::commonApplicationDataDirectory)
                        .getChildFile("cifrotronika").getChildFile("Presets"));
+#if JUCE_LINUX
+    searchDirs.add(juce::File("/usr/share/DakMega/cifrotronika/TapeProfiles"));
+#endif
 
     // 2. User AppData presets directory:
     searchDirs.add(juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)

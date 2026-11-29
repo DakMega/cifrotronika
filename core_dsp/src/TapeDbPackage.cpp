@@ -1216,10 +1216,6 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromTpdb(const juce::File& tpd
         throw std::runtime_error("TapeDbPackage: invalid or unreadable .tpdb header: " +
                                  tpdbFile.getFullPathName().toStdString());
 
-    const auto keyOpt = licenseManager.getProfileKey(header.profileId);
-    if (!keyOpt.has_value())
-        throw std::runtime_error("TapeDbPackage: profile '" + header.profileId + "' is locked (no valid .cifrolic license).");
-
     juce::MemoryBlock zipBytes;
     struct ScopeWipe {
         juce::MemoryBlock& mb;
@@ -1231,6 +1227,17 @@ std::unique_ptr<TapeDbPackage> TapeDbPackage::loadFromTpdb(const juce::File& tpd
     } wipeGuard{zipBytes};
 
     std::string err;
+    if (header.isFree)
+    {
+        if (!LicenseManager::extractFreeTpdbToZipMemory(tpdbFile, zipBytes, err))
+            throw std::runtime_error("TapeDbPackage: " + err);
+        return loadFromZipMemory(zipBytes, tpdbFile);
+    }
+
+    const auto keyOpt = licenseManager.getProfileKey(header.profileId);
+    if (!keyOpt.has_value())
+        throw std::runtime_error("TapeDbPackage: profile '" + header.profileId + "' is locked (no valid .cifrolic license).");
+
     if (!LicenseManager::decryptTpdbToZipMemory(tpdbFile, *keyOpt, zipBytes, err))
         throw std::runtime_error("TapeDbPackage: " + err);
 

@@ -106,6 +106,7 @@ LICENSING_INTERNAL.md
 build_windows_installer_remote.sh
 tests/scripts/run_tape_twin_loopback_suite.py
 *.tpdb
+!packaging/demo_profiles/*.tpdb
 *.tapedb/
 *.cifrolic
 machine.key

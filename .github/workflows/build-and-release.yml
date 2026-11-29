@@ -60,9 +60,10 @@ jobs:
           VER="${{ steps.ver.outputs.version }}"
           ART="build/cifrotronika_artefacts/Release"
           if [ ! -d "$ART" ]; then ART="build/cifrotronika_artefacts"; fi
-          mkdir -p dist staging/cifrotronika
+          mkdir -p dist staging/cifrotronika/TapeProfiles
           cp -R "$ART/VST3/cifrotronika.vst3" staging/cifrotronika/
           cp -R "$ART/Standalone/cifrotronika.app" staging/cifrotronika/
+          cp packaging/demo_profiles/*.tpdb staging/cifrotronika/TapeProfiles/
           cp LICENSE LICENSES.md EULA.md DISCLAIMER.md staging/cifrotronika/
           xattr -cr staging/cifrotronika/cifrotronika.vst3 staging/cifrotronika/cifrotronika.app || true
           codesign --force --deep -s - staging/cifrotronika/cifrotronika.vst3
@@ -137,9 +138,10 @@ jobs:
 
           # Create portable ZIP
           $stage = "staging\win-$arch"
-          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          New-Item -ItemType Directory -Force -Path "$stage\TapeProfiles" | Out-Null
           Copy-Item -Recurse "build\cifrotronika_artefacts\Release\VST3\cifrotronika.vst3" "$stage\"
           Copy-Item "build\cifrotronika_artefacts\Release\Standalone\cifrotronika.exe" "$stage\"
+          Copy-Item "packaging\demo_profiles\*.tpdb" "$stage\TapeProfiles\"
           Copy-Item LICENSE, LICENSES.md, EULA.md, DISCLAIMER.md "$stage\"
           Compress-Archive -Path "$stage\*" -DestinationPath "dist\cifrotronika-Windows-${arch}-v${ver}.zip" -Force
 
@@ -206,14 +208,16 @@ jobs:
           ART="build/cifrotronika_artefacts/Release"
           if [ ! -d "$ART" ]; then ART="build/cifrotronika_artefacts"; fi
 
-          mkdir -p dist "staging/tar" "staging/deb/DEBIAN" \
+          mkdir -p dist "staging/tar/TapeProfiles" "staging/deb/DEBIAN" \
             "staging/deb/usr/lib/vst3" \
             "staging/deb/usr/bin" \
+            "staging/deb/usr/share/DakMega/cifrotronika/TapeProfiles" \
             "staging/deb/usr/share/doc/cifrotronika"
 
           # Tarball staging
           cp -R "$ART/VST3/cifrotronika.vst3" "staging/tar/"
           cp "$ART/Standalone/cifrotronika" "staging/tar/"
+          cp packaging/demo_profiles/*.tpdb "staging/tar/TapeProfiles/"
           cp LICENSE LICENSES.md EULA.md DISCLAIMER.md "staging/tar/"
           tar -czf "dist/cifrotronika-Linux-${ARCH}-v${VER}.tar.gz" -C "staging/tar" .
 
@@ -221,6 +225,7 @@ jobs:
           cp -R "$ART/VST3/cifrotronika.vst3" "staging/deb/usr/lib/vst3/"
           cp "$ART/Standalone/cifrotronika" "staging/deb/usr/bin/cifrotronika"
           chmod 0755 "staging/deb/usr/bin/cifrotronika"
+          cp packaging/demo_profiles/*.tpdb "staging/deb/usr/share/DakMega/cifrotronika/TapeProfiles/"
           cp LICENSE LICENSES.md EULA.md DISCLAIMER.md "staging/deb/usr/share/doc/cifrotronika/"
 
           cat > "staging/deb/DEBIAN/control" <<EOF
@@ -251,6 +256,9 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
@@ -261,4 +269,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: release-assets/*
+          files: |
+            release-assets/*
+            packaging/demo_profiles/*.tpdb
