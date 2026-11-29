@@ -47,7 +47,7 @@
 
 ### Overview & Distribution Model
 
-**cifrotronika** is a real-time C++20 digital twin tape machine plugin (`VST3` & `Standalone`) developed by **DakMega**. Rather than relying on generic curve approximations, it reproduces the measured linear, nonlinear, magnetic, and transport behavior of real reel-to-reel and cassette tape machines from dedicated **Tape Profile Databases (`.tpdb`)**.
+**cifrotronika** is a real-time C++20 digital twin tape machine plugin (`VST3` & `Standalone`). Rather than relying on generic curve approximations, it reproduces the measured linear, nonlinear, magnetic, and transport behavior of real reel-to-reel and cassette tape machines from dedicated **Tape Profile Databases (`.tpdb`)**.
 
 > **Free & Open-Source Plugin · Modular Tape Profile Databases**  
 > - The **cifrotronika** plugin source code and compiled binaries are **100% free** under **GNU GPLv3** (combined binaries built with open-source JUCE 9 are governed by **AGPLv3** — see [`LICENSES.md`](LICENSES.md)).  
@@ -256,8 +256,6 @@ cifrotronika/
 - **Disclaimers & AS-IS Notice:** [`DISCLAIMER.md`](DISCLAIMER.md)
 - **Security Policy:** [`SECURITY.md`](SECURITY.md)
 
-**Author & Maintainer:** DakMega (`igoros7755@gmail.com`)
-
 ---
 ---
 
@@ -286,7 +284,7 @@ cifrotronika/
 
 ### Обзор и модель распространения
 
-**cifrotronika** — это цифровой двойник аналоговых магнитофонов в формате **VST3** и **Standalone** на базе C++20-движка `tapedb_dsp` (разработчик **DakMega**). Вместо обобщённых аппроксимаций плагин воспроизводит измеренное линейное, нелинейное, магнитное и транспортное поведение реальных катушечных и кассетных аппаратов из отдельных **баз профилей плёнки (`.tpdb`)**.
+**cifrotronika** — это цифровой двойник аналоговых магнитофонов в формате **VST3** и **Standalone** на базе C++20-движка `tapedb_dsp`. Вместо обобщённых аппроксимаций плагин воспроизводит измеренное линейное, нелинейное, магнитное и транспортное поведение реальных катушечных и кассетных аппаратов из отдельных **баз профилей плёнки (`.tpdb`)**.
 
 > **Бесплатный плагин с открытым кодом · Модульные базы профилей**  
 > - Исходный код и скомпилированные бинарники плагина **cifrotronika** распространяются **полностью бесплатно** под лицензией **GNU GPLv3** (при сборке с открытым JUCE 9 итоговый бинарник подчиняется условиям **AGPLv3** — см. [`LICENSES.md`](LICENSES.md)).  
@@ -495,4 +493,4 @@ cifrotronika/
 - **Отказ от ответственности и «AS-IS»:** [`DISCLAIMER.md`](DISCLAIMER.md)
 - **Политика безопасности:** [`SECURITY.md`](SECURITY.md)
 
-**Автор и сопровождающий:** DakMega (`igoros7755@gmail.com`)
+**Автор и сопровождающий / Author & Maintainer:** DakMega (`dakminer7@gmail.com`)
